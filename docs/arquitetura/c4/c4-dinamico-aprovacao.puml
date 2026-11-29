@@ -2,25 +2,32 @@
 !include <C4/C4_Dynamic>
 LAYOUT_LEFT_RIGHT()
 
-title C4 Dinâmico – Aprovar plano de voo (tudo ou nada)
+title C4 Dinâmico – Aprovar plano e registrar a aprovação (consistência eventual)
 
-System_Ext(cliente, "Aplicação cliente HTTP")
-ContainerDb(bd, "Banco de dados", "H2")
+System_Ext(cliente, "Cliente HTTP")
+Container(gateway, "API Gateway", "8081")
+Container(cadastro, "Cadastro da rede aérea", "8092")
+ContainerDb(bdG, "Banco da gestão", "H2")
+ContainerQueue(rabbit, "RabbitMQ", "planos.eventos")
+Container(registro, "Registro das aprovações", "8093")
+ContainerDb(bdR, "Banco do registro", "H2")
 
-Container_Boundary(api, "API de Planos de Voo") {
-  Component(ctrlPlano, "PlanoDeVooController", "@RestController")
-  Component(ucAprovar, "AprovarPlanoUseCase", "@Transactional")
-  Component(svValid, "ServicoValidacaoPlano", "Serviço de domínio")
-  Component(svRes, "ServicoReservas", "Serviço de domínio")
-  Component(jpa, "PlanoDeVooJpaAdapter / ReservaJpaAdapter", "Spring Data JPA")
+Container_Boundary(api, "Gestão dos planos") {
+  Component(uc, "AprovarPlanoUseCase", "@Transactional")
+  Component(http, "RedeAereaHttpAdapter", "RestClient @LoadBalanced")
+  Component(outbox, "NotificacaoAprovacaoOutboxAdapter", "MANDATORY")
+  Component(proc, "ProcessadorOutbox", "@Scheduled 2 s")
 }
 
-Rel(cliente, ctrlPlano, "POST /api/planos/{id}/aprovacao", "HTTP/JSON")
-Rel(ctrlPlano, ucAprovar, "aprovar(id)")
-Rel(ucAprovar, jpa, "carrega plano EM_EDICAO e reservas do período")
-Rel(ucAprovar, svValid, "revalida no instante atual")
-Rel(ucAprovar, svRes, "gera uma reserva por slot de altitude e de vaga")
-Rel(ucAprovar, jpa, "grava reservas (flush) e situação APROVADO")
-Rel(jpa, bd, "INSERT reservas (UNIQUE recurso+slot) e UPDATE plano", "JDBC")
-Rel(ucAprovar, ctrlPlano, "commit → 200; inválido → 422; conflito → 409 e rollback (plano segue EM_EDICAO)")
+Rel(cliente, gateway, "1. POST /api/planos/{id}/aprovacao (X-Usuario)", "HTTP")
+Rel(gateway, uc, "2. encaminha para uma instância (nome lógico gestao-planos)", "HTTP")
+Rel(uc, http, "3. aeroportos e aerovias do plano")
+Rel(http, cadastro, "4. GET /aerovias/{id}, /aeroportos/{c} (falha → 503, nada é reservado)", "HTTP/JSON")
+Rel(uc, bdG, "5. [transação] reservas (UNIQUE) + plano APROVADO", "JDBC")
+Rel(uc, outbox, "6. aprovacaoEfetivada(evento v1)")
+Rel(outbox, bdG, "7. [mesma transação] INSERT outbox PENDENTE; commit → 200", "JDBC")
+Rel(proc, bdG, "8. lê PENDENTES", "JDBC")
+Rel(proc, rabbit, "9. publica persistente + espera confirmação; ack → PUBLICADA", "AMQP")
+Rel(rabbit, registro, "10. entrega (fila durável)", "AMQP")
+Rel(registro, bdR, "11. grava se eventoId novo; depois ack (repetida → ignora)", "JDBC")
 @enduml

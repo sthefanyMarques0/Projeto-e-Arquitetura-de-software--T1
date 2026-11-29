@@ -1,0 +1,98 @@
+openapi: 3.0.3
+info:
+  title: Registro das aprovações
+  version: "1.0"
+  description: |
+    Microsserviço que guarda o histórico das aprovações efetivadas, recebidas pela fila RabbitMQ
+    registro.planos-aprovados (contrato da mensagem em mensagem-plano-aprovado.md).
+    Pelo gateway: http://localhost:8081/api/registros (o gateway remove o prefixo /api).
+    A consulta não depende da gestão nem do cadastro: devolve a cópia recebida.
+servers:
+  - url: http://localhost:8081/api
+    description: pelo API Gateway
+  - url: http://localhost:8093
+    description: instância direta (mesma máquina)
+paths:
+  /registros:
+    get:
+      summary: Lista os registros (resumo), em ordem de plano
+      responses:
+        "200":
+          description: Registros
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/RegistroResumo"}}
+  /registros/planos/{planoId}:
+    get:
+      summary: Registro da aprovação de um plano, com a cópia integral da mensagem
+      parameters: [{name: planoId, in: path, required: true, schema: {type: integer}, example: 7}]
+      responses:
+        "200":
+          description: Registro
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RegistroCompleto"}
+        "404":
+          description: Plano sem aprovação registrada (não aprovado ou mensagem ainda não processada)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Erro"}
+  /registros/diagnostico:
+    get:
+      summary: Contadores do consumo e das filas
+      responses:
+        "200":
+          description: Diagnóstico
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Diagnostico"}
+  /registros/falhas/reprocessamento:
+    post:
+      summary: Devolve as mensagens da fila de falhas (DLQ) para a fila principal
+      responses:
+        "200":
+          description: Quantidade devolvida
+          content:
+            text/plain:
+              schema: {type: string}
+components:
+  schemas:
+    RegistroResumo:
+      type: object
+      properties:
+        eventoId: {type: string}
+        planoId: {type: integer}
+        aprovadoEm: {type: string, example: "2027-01-14T12:00:00"}
+        criador: {type: string}
+        pilotoNome: {type: string}
+        prefixoAeronave: {type: string}
+        origem: {type: string}
+        destino: {type: string}
+        partidaPrevista: {type: string}
+        quantidadeTrechos: {type: integer}
+        recebidoEm: {type: string}
+    RegistroCompleto:
+      type: object
+      properties:
+        eventoId: {type: string}
+        planoId: {type: integer}
+        versaoContrato: {type: integer}
+        recebidoEm: {type: string}
+        aprovacao:
+          type: object
+          description: JSON da mensagem exatamente como recebido (ver mensagem-plano-aprovado.md)
+    Diagnostico:
+      type: object
+      properties:
+        registrosGravados: {type: integer}
+        registradosDesdeAInicializacao: {type: integer}
+        duplicadasIgnoradasDesdeAInicializacao: {type: integer}
+        mensagensAguardandoNaFila: {type: integer, description: "-1 se o broker estiver inacessível"}
+        mensagensNaFilaDeFalhas: {type: integer, description: "-1 se o broker estiver inacessível"}
+        consumidorAtivo: {type: boolean}
+    Erro:
+      type: object
+      properties:
+        status: {type: integer}
+        erro: {type: string}
+        mensagem: {type: string}

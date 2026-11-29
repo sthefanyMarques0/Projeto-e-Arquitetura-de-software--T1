@@ -47,12 +47,14 @@ package "aeronave" {
   }
 }
 
-package "rede" {
+package "rede (cópia de leitura vinda do cadastro-rede)" {
   class Aeroporto {
     -codigo: String
     -nome: String
-    -vagas: int
+    -vagas: SortedSet<Integer>
     +possuiVaga(numero: int): boolean
+    +getVagas(): List<Integer>
+    +descreverVagas(): String
   }
   class Aerovia {
     -id: String
@@ -73,12 +75,15 @@ package "piloto" {
 package "plano" {
   class PlanoDeVoo <<raiz do agregado>> {
     -id: Long
+    -criador: String
     -partidaPrevista: LocalDateTime
     -situacao: SituacaoPlano
-    +{static} criar(piloto, aeronave, origem, destino, partida): PlanoDeVoo
+    -aprovadoEm: LocalDateTime [0..1]
+    +{static} criar(criador, piloto, aeronave, origem, destino, partida): PlanoDeVoo
+    +garantirCriador(usuario: String): void
     +alterarDados(piloto, aeronave, origem, destino, partida): void
     +definirPercurso(trechos: List<Trecho>): void
-    +aprovar(): void
+    +aprovar(instante: LocalDateTime): void
     +abandonar(): void
     +cancelar(agora: LocalDateTime): void
     +garantirEmEdicao(operacao: String): void
@@ -192,11 +197,16 @@ ServicoValidacaoPlano ..> ResultadoValidacao : produz >
 ServicoValidacaoPlano ..> PlanoDeVoo : valida >
 ServicoReservas ..> Reserva : cria >
 
-note "<b>Carga inicial e cadastro</b>\nAeroportos, aerovias, pilotos e aeronaves\nvêm das migrações Flyway (V2, V3) e podem\nser cadastrados pela API. Identificador\nrepetido é recusado: Aerovia é imutável." as NCarga
-NCarga .. Aeroporto
-NCarga .. Aerovia
-NCarga .. Piloto
-NCarga .. Aeronave
+note "<b>Rede aérea (parte 2)</b>\nAeroporto e Aerovia são do microsserviço\ncadastro-rede. A gestão os recebe pela porta\nRedeAereaPort (HTTP) e guarda só os\nidentificadores em planos, trechos e reservas.\nVaga cadastrada (número) é do cadastro;\nocupação por slot (Reserva) é da gestão." as NRede
+NRede .. Aeroporto
+NRede .. Aerovia
+
+note "<b>Pilotos e aeronaves</b>\nContinuam na gestão: carga inicial (Flyway)\ne cadastro pela API." as NFrota
+NFrota .. Piloto
+NFrota .. Aeronave
+
+note "<b>Propriedade</b>\nSomente o criador (cabeçalho X-Usuario)\naltera, valida, aprova, abandona ou cancela.\naprovadoEm compõe a mensagem de aprovação." as NProp
+NProp .. PlanoDeVoo
 
 note bottom of Aeronave
   Nova categoria = nova subclasse com sua

@@ -1,0 +1,29 @@
+@startuml c4-3-componentes-registro
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+
+title C4 Nível 3 – Componentes: Registro das aprovações
+
+ContainerQueue(rabbit, "RabbitMQ", "registro.planos-aprovados / .dlq")
+Container(gateway, "API Gateway", "/api/registros (RewritePath)")
+ContainerDb(bd, "Banco do registro", "H2 (arquivo)")
+
+Container_Boundary(reg, "Registro das aprovações") {
+  Component(consumidor, "ConsumidorPlanosAprovados", "@RabbitListener, ack automático", "Converte a mensagem v1; ack só após gravar; fora do contrato → DLQ")
+  Component(dlq, "FilaDeFalhas", "RabbitTemplate, AmqpAdmin", "Contagem das filas; devolve mensagens da DLQ para a fila principal")
+  Component(topologia, "TopologiaMensageria", "Declarables", "Mesma topologia declarada pela gestão")
+  Component(ctrl, "RegistroController", "@RestController /registros", "Listagem, registro por plano (cópia integral), diagnóstico, reprocessamento")
+  Component(servico, "RegistroService", "@Service @Transactional", "registrar() idempotente por eventoId/planoId; consultas")
+  Component(jpa, "RegistroJpaAdapter", "Spring Data JPA", "Tabela registros_aprovacao (PK evento_id, UNIQUE plano_id)")
+}
+
+Rel(rabbit, consumidor, "entrega", "AMQP")
+Rel(consumidor, servico, "registrar()")
+Rel(gateway, ctrl, "HTTP")
+Rel(ctrl, servico, "consulta")
+Rel(ctrl, dlq, "diagnóstico / reprocessamento")
+Rel(dlq, rabbit, "basic.get / publish", "AMQP")
+Rel(topologia, rabbit, "declara", "AMQP")
+Rel(servico, jpa, "usa (porta RegistroRepositorio)")
+Rel(jpa, bd, "JDBC")
+@enduml

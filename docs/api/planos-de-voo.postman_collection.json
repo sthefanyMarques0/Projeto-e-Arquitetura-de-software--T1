@@ -1,13 +1,13 @@
 {
   "info": {
-    "name": "Planos de Voo - PAS (data de referência 2027-01-15)",
+    "name": "Planos de Voo - PAS parte 2 (gateway 8081, data de referência 2027-01-15)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Roteiro de demonstração da API. Rode as pastas na ordem (1 a 8). Data de referência: 2027-01-15. Para voltar aos dados iniciais, pare a aplicação e apague a pasta ./data."
+    "description": "Roteiro de demonstração pelo API Gateway (baseUrl = http://localhost:8081). Pastas 1 a 8: regras da parte 1, preservadas. Pastas 9 a 13: parte 2 (propriedade, gateway/Eureka, cadastro, registro, falhas). Operações sobre planos levam X-Usuario = {{usuario}} (demo). Para voltar aos dados iniciais: pare tudo e apague as pastas data de gestao-planos, cadastro-rede e registro-aprovacoes. Roteiro: docs/parte2/roteiro-demonstracao.md"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8080"
+      "value": "http://localhost:8081"
     },
     {
       "key": "novoPlanoId",
@@ -28,6 +28,34 @@
     {
       "key": "usuario",
       "value": "demo"
+    },
+    {
+      "key": "cadastroUrl",
+      "value": "http://localhost:8092"
+    },
+    {
+      "key": "eurekaUrl",
+      "value": "http://localhost:8761"
+    },
+    {
+      "key": "rabbitUrl",
+      "value": "http://localhost:15672"
+    },
+    {
+      "key": "planoMariaId",
+      "value": ""
+    },
+    {
+      "key": "planoRecId",
+      "value": ""
+    },
+    {
+      "key": "planoDId",
+      "value": ""
+    },
+    {
+      "key": "planoEId",
+      "value": ""
     }
   ],
   "item": [
@@ -2127,6 +2155,1174 @@
                   "key": "fim",
                   "value": "2027-01-15T09:00:00"
                 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Propriedade do plano (X-Usuario)",
+      "item": [
+        {
+          "name": "Validar plano 7 sem X-Usuario (401)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/7/validacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "7",
+                "validacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Validar plano 7 como outro usuário (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "maria",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/7/validacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "7",
+                "validacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar plano como maria (201) - guarda o id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "maria",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pilotoId\": 102,\n  \"prefixoAeronave\": \"PP-GLO\",\n  \"origem\": \"POA\",\n  \"destino\": \"GRU\",\n  \"partidaPrevista\": \"2027-01-15T22:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.id) { pm.collectionVariables.set('planoMariaId', j.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar plano da maria (criador maria; consulta não exige usuário)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoMariaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoMariaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Abandonar plano da maria como demo (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoMariaId}}/abandono",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoMariaId}}",
+                "abandono"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Abandonar plano da maria como maria (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "maria",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoMariaId}}/abandono",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoMariaId}}",
+                "abandono"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Gateway e descoberta (Eureka)",
+      "item": [
+        {
+          "name": "Eureka: instâncias registradas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{eurekaUrl}}/eureka/apps",
+              "host": [
+                "{{eurekaUrl}}"
+              ],
+              "path": [
+                "eureka",
+                "apps"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gateway: rotas configuradas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/gateway/routes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "gateway",
+                "routes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gateway: caminho sem rota (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/inexistente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "inexistente"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gestão pelo gateway (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gestão parada: mesmo GET responde 503 (passo manual)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "1"
+              ]
+            },
+            "description": "Pare todas as instâncias da gestão, espere ~15 s e envie. O gateway responde 503 porque o Eureka não tem instância."
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Cadastro da rede aérea (microsserviço)",
+      "item": [
+        {
+          "name": "Cliente independente: aeroporto POA direto no serviço",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{cadastroUrl}}/aeroportos/POA",
+              "host": [
+                "{{cadastroUrl}}"
+              ],
+              "path": [
+                "aeroportos",
+                "POA"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cliente independente: aerovias com origem POA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{cadastroUrl}}/aerovias?origem=POA",
+              "host": [
+                "{{cadastroUrl}}"
+              ],
+              "path": [
+                "aerovias"
+              ],
+              "query": [
+                {
+                  "key": "origem",
+                  "value": "POA"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pelo gateway: vagas cadastradas de CWB",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/aeroportos/CWB/vagas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aeroportos",
+                "CWB",
+                "vagas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Incluir aeroporto REC com vagas 1, 2, 3 e 10 (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/aeroportos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aeroportos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"REC\",\n  \"nome\": \"Aeroporto Internacional do Recife\",\n  \"vagas\": [\n    1,\n    2,\n    3,\n    10\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Incluir aerovia R10 FLN→REC (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/aerovias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aerovias"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"R10\",\n  \"origem\": \"FLN\",\n  \"destino\": \"REC\",\n  \"distanciaKm\": 2600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Aerovias que chegam em REC",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/aerovias?destino=REC",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "aerovias"
+              ],
+              "query": [
+                {
+                  "key": "destino",
+                  "value": "REC"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar plano FLN→REC (201) - guarda o id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pilotoId\": 101,\n  \"prefixoAeronave\": \"PP-GLO\",\n  \"origem\": \"FLN\",\n  \"destino\": \"REC\",\n  \"partidaPrevista\": \"2027-01-15T13:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.id) { pm.collectionVariables.set('planoRecId', j.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Percurso R10 pousando na vaga 4 de REC (não cadastrada)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/percurso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "percurso"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trechos\": [\n    {\n      \"aeroviaId\": \"R10\",\n      \"altitude\": 33000,\n      \"entradaPrevista\": \"2027-01-15T13:00:00\",\n      \"tipoPassagem\": \"POUSO\",\n      \"permanenciaMinutos\": 30,\n      \"vagaPretendida\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validar (inválido: vaga 4 não existe em REC)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/validacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "validacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Percurso com a vaga 10",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/percurso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "percurso"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trechos\": [\n    {\n      \"aeroviaId\": \"R10\",\n      \"altitude\": 33000,\n      \"entradaPrevista\": \"2027-01-15T13:00:00\",\n      \"tipoPassagem\": \"POUSO\",\n      \"permanenciaMinutos\": 30,\n      \"vagaPretendida\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validar (válido, dados da rede obtidos por HTTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/validacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "validacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cadastro parado: validar responde 503 (passo manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/validacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "validacao"
+              ]
+            },
+            "description": "Pare o cadastro-rede e envie: 503. Aprovar também dá 503 e nenhuma reserva é feita. Suba o cadastro de novo e repita: 200."
+          }
+        },
+        {
+          "name": "Cadastro parado: aprovar responde 503 (passo manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/aprovacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "aprovacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reservas do plano (vazias após o 503)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoRecId}}/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoRecId}}",
+                "reservas"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Registro das aprovações (RabbitMQ)",
+      "item": [
+        {
+          "name": "Outbox: situação das publicações",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registros (carga inicial chegou pelas mensagens)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registro do plano 7 (aprovado e depois cancelado: histórico preservado)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/planos/7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "planos",
+                "7"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registro do plano 6 (404: aprovação malsucedida não registra)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/planos/6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "planos",
+                "6"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registro do plano novo da pasta 5 (404: validação e abandono não registram)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/planos/{{novoPlanoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "planos",
+                "{{novoPlanoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reenviar a mensagem do plano 7 (mesmo eventoId)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox/7/reenvio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox",
+                "7",
+                "reenvio"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Publicar pendentes agora",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox/publicacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox",
+                "publicacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Diagnóstico: repetição ignorada, sem duplicar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/diagnostico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "diagnostico"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registros (plano 7 continua com um único registro)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Falhas e recuperação (passos manuais)",
+      "description": "Ver docs/parte2/roteiro-demonstracao.md, itens 7 e 8.",
+      "item": [
+        {
+          "name": "Consumidor parado: criar plano D (201) - guarda o id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pilotoId\": 103,\n  \"prefixoAeronave\": \"PP-GLO\",\n  \"origem\": \"POA\",\n  \"destino\": \"GRU\",\n  \"partidaPrevista\": \"2027-01-15T20:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.id) { pm.collectionVariables.set('planoDId', j.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plano D: percurso R2 a 33000, pouso na vaga 30",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoDId}}/percurso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoDId}}",
+                "percurso"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trechos\": [\n    {\n      \"aeroviaId\": \"R2\",\n      \"altitude\": 33000,\n      \"entradaPrevista\": \"2027-01-15T20:00:00\",\n      \"tipoPassagem\": \"POUSO\",\n      \"permanenciaMinutos\": 30,\n      \"vagaPretendida\": 30\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plano D: aprovar com o registro parado (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoDId}}/aprovacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoDId}}",
+                "aprovacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano D: outbox PUBLICADA (broker aceitou)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano D: consultar registro com o registro parado (503 do gateway)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/planos/{{planoDId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "planos",
+                "{{planoDId}}"
+              ]
+            },
+            "description": "Com o registro-aprovacoes parado o gateway responde 503. No painel do RabbitMQ (http://localhost:15672, planos/planos) a fila registro.planos-aprovados mostra a mensagem esperando."
+          }
+        },
+        {
+          "name": "Plano D: depois de subir o registro, registro existe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/planos/{{planoDId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "planos",
+                "{{planoDId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Broker parado: criar plano E (201) - guarda o id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pilotoId\": 102,\n  \"prefixoAeronave\": \"PT-AZU\",\n  \"origem\": \"CWB\",\n  \"destino\": \"GRU\",\n  \"partidaPrevista\": \"2027-01-15T21:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.id) { pm.collectionVariables.set('planoEId', j.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plano E: percurso R6 a 31000, pouso na vaga 31",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoEId}}/percurso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoEId}}",
+                "percurso"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trechos\": [\n    {\n      \"aeroviaId\": \"R6\",\n      \"altitude\": 31000,\n      \"entradaPrevista\": \"2027-01-15T21:00:00\",\n      \"tipoPassagem\": \"POUSO\",\n      \"permanenciaMinutos\": 30,\n      \"vagaPretendida\": 31\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plano E: aprovar com o RabbitMQ parado (200: a aprovação não depende do broker)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planos/{{planoEId}}/aprovacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planos",
+                "{{planoEId}}",
+                "aprovacao"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano E: outbox PENDENTE, tentativas e último erro",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "outbox"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano E: depois de subir o RabbitMQ, registro existe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/planos/{{planoEId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "planos",
+                "{{planoEId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Fila de falhas: reprocessar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros/falhas/reprocessamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "registros",
+                "falhas",
+                "reprocessamento"
               ]
             }
           }

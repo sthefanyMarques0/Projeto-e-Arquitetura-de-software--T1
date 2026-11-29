@@ -2,78 +2,67 @@
 !include <C4/C4_Component>
 LAYOUT_TOP_DOWN()
 
-title C4 Nível 3 – Componentes: API de Planos de Voo (arquitetura hexagonal)
+title C4 Nível 3 – Componentes: Gestão dos planos (hexagonal, preparada para a extração)
 
-System_Ext(cliente, "Aplicação cliente HTTP", "Postman, curl")
-ContainerDb(bd, "Banco de dados", "H2 (arquivo)", "Rede aérea, frota, planos e reservas")
+Container(gateway, "API Gateway", "Spring Cloud Gateway")
+Container(cadastro, "Cadastro da rede aérea", "Microsserviço")
+ContainerQueue(rabbit, "RabbitMQ", "planos.eventos")
+ContainerDb(bd, "Banco da gestão", "H2 (arquivo)")
+Container(eureka, "Eureka", "Servidor de nomes")
 
-Container_Boundary(api, "API de Planos de Voo") {
-
-  Boundary(entrada, "adapter.in.rest (adaptadores de entrada)") {
-    Component(ctrlRede, "RedeAereaController, PilotoController, AeronaveController", "@RestController", "GET e POST de aeroportos, aerovias, pilotos e aeronaves (UC01–UC04)")
-    Component(ctrlPlano, "PlanoDeVooController", "@RestController", "Criar, editar, percurso, validar, aprovar, abandonar, cancelar, consultar planos e reservas (UC05–UC08, UC11–UC16)")
-    Component(ctrlDisp, "DisponibilidadeController", "@RestController", "Altitudes livres em aerovia e vagas livres em aeroporto por período (UC09, UC10)")
-    Component(erros, "TratadorDeErros", "@RestControllerAdvice", "Exceções → 400/404/409/422 com corpo padronizado")
+Container_Boundary(api, "Gestão dos planos") {
+  Boundary(entrada, "adapter.in (entrada)") {
+    Component(ctrlPlano, "PlanoDeVooController", "@RestController", "Ciclo de vida do plano; exige X-Usuario (401)")
+    Component(ctrlOutros, "Piloto/Aeronave/Disponibilidade Controllers", "@RestController", "Frota e disponibilidade")
+    Component(ctrlOutbox, "OutboxController", "@RestController /api/admin/outbox", "Diagnóstico, publicação imediata e reenvio")
+    Component(erros, "TratadorDeErros", "@RestControllerAdvice", "400/401/403/404/409/422/503")
+    Component(agenda, "AgendadorDaOutbox", "@Scheduled", "Publica pendentes a cada 2 s; registra aprovações existentes ao subir")
   }
 
   Boundary(aplicacao, "application (portas e casos de uso)") {
-    Component(portasIn, "Portas de entrada", "Interfaces (port.in)", "ConsultarAeroportos, CadastrarAeroporto, CadastrarAerovia, CriarPlano, DefinirPercurso, ValidarPlano, AprovarPlano, CancelarPlano...")
-    Component(ucConsulta, "Consultas e cadastros de rede e frota", "usecase.cadastro, @Service @Transactional", "Listam e cadastram aeroportos, aerovias, pilotos e aeronaves; recusam identificador repetido (aerovia imutável)")
-    Component(ucEdicao, "Criar, editar, definir percurso, abandonar", "usecase.plano, @Service", "Alterações só em EM_EDICAO; chegada calculada pelo domínio")
-    Component(ucValidar, "ValidarPlanoUseCase", "@Service", "Valida sem reservar nem mudar a situação")
-    Component(ucAprovar, "AprovarPlanoUseCase", "@Service @Transactional", "Partida futura; revalida; grava todas as reservas; APROVADO. Falha = rollback")
-    Component(ucCancelar, "CancelarPlanoUseCase", "@Service @Transactional", "Só aprovado futuro; libera reservas; CANCELADO")
-    Component(ucConsPlano, "Consultar planos e disponibilidade", "@Service", "Plano por id, por situação, reservas do plano, altitudes e vagas livres")
-    Component(portasOut, "Portas de saída", "Interfaces (port.out)", "Consulta*Port, PlanoDeVooPort, ReservaPort, RelogioPort")
+    Component(ucPlanos, "Casos de uso dos planos", "usecase.plano", "Criar, editar, percurso, validar, abandonar, consultar; só o criador opera")
+    Component(ucAprovar, "AprovarPlanoUseCase", "@Transactional", "Revalida, reserva tudo, APROVADO e notifica — uma transação")
+    Component(ucCancelar, "CancelarPlanoUseCase", "@Transactional", "Aprovado futuro; libera reservas")
+    Component(ucExistentes, "RegistrarAprovacoesExistentesUseCase", "@Transactional", "Carga inicial entra no fluxo de mensagens")
+    Component(portaRede, "RedeAereaPort", "port.out", "buscarAeroporto / buscarAerovia; vazio = não existe; exceção = indisponível")
+    Component(portaNotif, "NotificacaoAprovacaoPort", "port.out", "aprovacaoEfetivada(AprovacaoEfetivada v1)")
+    Component(portasPersist, "PlanoDeVooPort, ReservaPort, Consulta(Pilotos|Aeronaves)Port, RelogioPort", "port.out", "Persistência e tempo")
   }
 
-  Boundary(dominio, "domain (sem Spring nem JPA)") {
-    Component(modelo, "Modelo de domínio", "Entidades e objetos de valor", "PlanoDeVoo (raiz) e Trecho; Aeronave e subclasses por categoria; Aerovia, Aeroporto, Piloto, Reserva, Periodo, Slot")
-    Component(svValid, "ServicoValidacaoPlano", "Serviço de domínio", "Percurso, horários, mesma data, pouso final, categoria, autonomia e disponibilidade")
-    Component(svOutros, "ServicoAutonomia, ServicoDisponibilidade, ServicoReservas", "Serviços de domínio", "85% da autonomia; recursos livres por slot; reservas necessárias")
+  Boundary(dominio, "domain") {
+    Component(modelo, "Modelo e serviços de domínio", "Java puro", "PlanoDeVoo (criador, aprovadoEm), Trecho, Aeronave*, Aeroporto (vagas identificadas), Aerovia, Reserva; validação, autonomia, disponibilidade, reservas")
   }
 
-  Boundary(saida, "adapter.out (adaptadores de saída)") {
-    Component(jpa, "Adaptadores JPA", "Consulta*JpaAdapter, PlanoDeVooJpaAdapter, ReservaJpaAdapter", "Implementam as portas; entidades JPA e mapeadores separados do domínio")
-    Component(relogio, "RelogioDoSistemaAdapter", "java.time", "Agora em America/Sao_Paulo (fixável por propriedade)")
-    Component(flyway, "Migrações Flyway", "db/migration V1–V5", "Esquema, malha, frota, planos aprovados e reservas da data de referência")
+  Boundary(saida, "adapter.out (saída)") {
+    Component(http, "RedeAereaHttpAdapter", "RestClient @LoadBalanced", "GET /aeroportos/{c}, /aerovias/{id}; 404 → vazio; falha/timeout → 503")
+    Component(outbox, "NotificacaoAprovacaoOutboxAdapter", "JPA, Propagation.MANDATORY", "Grava a mensagem na outbox dentro da transação da aprovação")
+    Component(proc, "ProcessadorOutbox + CanalRabbitMQ", "Spring AMQP", "Publisher confirms + mandatory; tentativa x publicação confirmada")
+    Component(jpa, "Adaptadores JPA", "Spring Data", "Planos, trechos, reservas, pilotos, aeronaves")
   }
-
-  Component(config, "ServicosDeDominioConfig", "@Configuration", "Registra os serviços de domínio como beans")
 }
 
-Rel(cliente, ctrlRede, "HTTP/JSON")
-Rel(cliente, ctrlPlano, "HTTP/JSON")
-Rel(cliente, ctrlDisp, "HTTP/JSON")
-
-Rel(ctrlRede, portasIn, "chama")
-Rel(ctrlPlano, portasIn, "chama")
-Rel(ctrlDisp, portasIn, "chama")
-
-Rel(ucConsulta, portasIn, "implementa")
-Rel(ucEdicao, portasIn, "implementa")
-Rel(ucValidar, portasIn, "implementa")
-Rel(ucAprovar, portasIn, "implementa")
-Rel(ucCancelar, portasIn, "implementa")
-Rel(ucConsPlano, portasIn, "implementa")
-
-Rel(ucEdicao, modelo, "altera via raiz do agregado")
-Rel(ucValidar, svValid, "usa")
-Rel(ucAprovar, svValid, "revalida")
-Rel(ucAprovar, svOutros, "gera reservas")
-Rel(ucConsPlano, svOutros, "calcula livres")
-Rel(svValid, svOutros, "usa")
-Rel(svValid, modelo, "lê")
-
-Rel(ucConsulta, portasOut, "usa")
-Rel(ucEdicao, portasOut, "usa")
-Rel(ucAprovar, portasOut, "usa")
-Rel(ucCancelar, portasOut, "usa")
-Rel(ucConsPlano, portasOut, "usa")
-
-Rel(jpa, portasOut, "implementa")
-Rel(relogio, portasOut, "implementa")
-Rel(config, svValid, "instancia")
-Rel(jpa, bd, "SQL", "JDBC/Hibernate")
-Rel(flyway, bd, "migra e popula", "JDBC")
+Rel(gateway, ctrlPlano, "HTTP", "JSON")
+Rel(gateway, ctrlOutros, "HTTP", "JSON")
+Rel(gateway, ctrlOutbox, "HTTP", "JSON")
+Rel(ctrlPlano, ucPlanos, "usa")
+Rel(ctrlPlano, ucAprovar, "usa")
+Rel(ctrlPlano, ucCancelar, "usa")
+Rel(agenda, proc, "publicarPendentes()")
+Rel(agenda, ucExistentes, "registrar()")
+Rel(ucPlanos, portaRede, "usa")
+Rel(ucAprovar, portaRede, "usa")
+Rel(ucAprovar, portaNotif, "usa (mesma transação)")
+Rel(ucExistentes, portaNotif, "usa")
+Rel(ucPlanos, modelo, "usa")
+Rel(ucAprovar, modelo, "usa")
+Rel(ucAprovar, portasPersist, "usa")
+Rel(http, portaRede, "implementa")
+Rel(outbox, portaNotif, "implementa")
+Rel(jpa, portasPersist, "implementa")
+Rel(http, cadastro, "HTTP/JSON (timeouts 2 s/3 s)")
+Rel(http, eureka, "resolve cadastro-rede")
+Rel(outbox, bd, "INSERT outbox_aprovacoes")
+Rel(proc, bd, "lê pendentes; marca PUBLICADA")
+Rel(proc, rabbit, "publica plano.aprovado", "AMQP")
+Rel(jpa, bd, "JDBC")
 @enduml

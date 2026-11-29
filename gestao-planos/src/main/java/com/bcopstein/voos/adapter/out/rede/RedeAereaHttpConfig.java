@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -24,8 +25,18 @@ public class RedeAereaHttpConfig {
         return RestClient.builder();
     }
 
+    /**
+     * Builder comum (sem balanceamento) para quem injeta RestClient.Builder sem qualificador — por exemplo, o
+     * cliente do próprio Eureka, que precisa chamar http://localhost:8761 diretamente.
+     */
+    @Bean
+    @Primary
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
+
     @Bean(CLIENTE_CADASTRO)
-    public RestClient clienteCadastroRede(RestClient.Builder restClientBuilderBalanceado,
+    public RestClient clienteCadastroRede(@LoadBalanced RestClient.Builder restClientBuilderBalanceado,
                                           @Value("${rede-aerea.url}") String url,
                                           @Value("${rede-aerea.timeout-conexao}") Duration timeoutConexao,
                                           @Value("${rede-aerea.timeout-leitura}") Duration timeoutLeitura) {

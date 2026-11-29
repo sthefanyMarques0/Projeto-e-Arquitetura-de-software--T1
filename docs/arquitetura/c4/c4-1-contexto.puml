@@ -2,14 +2,18 @@
 !include <C4/C4_Context>
 LAYOUT_TOP_DOWN()
 
-title C4 Nível 1 – Contexto: Sistema de Gestão de Planos de Voo
+title C4 Nível 1 – Contexto: Sistema de Gestão de Planos de Voo (parte 2, microsserviços)
 
-Person(usuario, "Usuário de planejamento de voo", "Elabora, valida, aprova, abandona e cancela planos de voo; consulta rede aérea, frota, disponibilidade e reservas.")
+Person(usuario, "Usuário de planejamento de voo", "Identificado pelo cabeçalho X-Usuario. Cria e opera os próprios planos; consulta rede aérea, frota, disponibilidade, reservas e o histórico de aprovações.")
+Person(operador, "Operador / professor", "Acompanha registro e descoberta (painel do Eureka), filas (painel do RabbitMQ), outbox e fila de falhas.")
 
-System_Ext(cliente, "Aplicação cliente HTTP", "Postman, curl, VS Code REST Client ou futuro frontend. Fora do escopo de implementação.")
+System_Ext(cliente, "Aplicação cliente HTTP", "Postman, curl ou futuro frontend. Fora do escopo de implementação.")
+System_Ext(outros, "Outras aplicações (futuras)", "Clientes HTTP independentes que usam o cadastro da rede aérea.")
 
-System(sistema, "Sistema de Gestão de Planos de Voo", "Backend que mantém rede aérea, pilotos, aeronaves e planos de voo; valida percursos e regras; reserva altitudes e vagas na aprovação.")
+System(sistema, "Sistema de Gestão de Planos de Voo", "Gestão dos planos e reservas, cadastro da rede aérea e registro histórico das aprovações, atrás de um API Gateway.")
 
 Rel(usuario, cliente, "Usa")
-Rel(cliente, sistema, "Faz requisições", "HTTP/JSON (API REST /api)")
+Rel(cliente, sistema, "Faz requisições", "HTTP/JSON, porta 8081 (/api/...)")
+Rel(outros, sistema, "Consultam e incluem aeroportos e aerovias", "HTTP/JSON")
+Rel(operador, sistema, "Observa e recupera falhas", "Painéis web e API de diagnóstico")
 @enduml

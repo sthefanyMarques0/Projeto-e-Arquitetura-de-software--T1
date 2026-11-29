@@ -1,104 +1,18 @@
 openapi: 3.0.3
 info:
-  title: Sistema de Gestão de Planos de Voo
-  version: 1.0.0
-  description: 'API REST do trabalho final de Projeto e Arquitetura de Software. Data de referência: 2027-01-15. Datas no
-    formato AAAA-MM-DDTHH:mm:ss, sem fuso, interpretadas em America/Sao_Paulo.'
+  title: Gestão dos planos de voo
+  version: 2.0.0
+  description: 'API da aplicação gestao-planos (parte 2). Clientes usam o API Gateway (http://localhost:8081). Data de referência:
+    2027-01-15. Datas no formato AAAA-MM-DDTHH:mm:ss, sem fuso, interpretadas em America/Sao_Paulo. Operações sobre planos
+    exigem o cabeçalho X-Usuario (401 se ausente; 403 se o plano for de outro usuário). Aeroportos e aerovias são do microsserviço
+    cadastro-rede (ver cadastro-rede.openapi.yaml), publicados pelo gateway em /api/aeroportos e /api/aerovias. Se o cadastro
+    estiver indisponível, operações que dependem da rede aérea respondem 503.'
 servers:
-- url: http://localhost:8080
+- url: http://localhost:8081
+  description: API Gateway
+- url: http://localhost:8091
+  description: instância direta (mesma máquina)
 paths:
-  /api/aeroportos:
-    get:
-      tags:
-      - Rede aérea
-      summary: UC01 Consultar aeroportos
-      responses:
-        '200':
-          description: Aeroportos
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Aeroporto'
-    post:
-      tags:
-      - Rede aérea
-      summary: Cadastrar aeroporto
-      responses:
-        '201':
-          description: Criado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Aeroporto'
-        '400':
-          description: Dados malformados ou inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '409':
-          description: Operação não permitida na situação atual, identificador repetido ou conflito de reserva
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AeroportoRequest'
-  /api/aerovias:
-    get:
-      tags:
-      - Rede aérea
-      summary: UC02 Consultar aerovias
-      responses:
-        '200':
-          description: Aerovias
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Aerovia'
-    post:
-      tags:
-      - Rede aérea
-      summary: Cadastrar aerovia (imutável)
-      responses:
-        '201':
-          description: Criada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Aerovia'
-        '400':
-          description: Dados malformados ou inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '404':
-          description: Recurso inexistente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '409':
-          description: Operação não permitida na situação atual, identificador repetido ou conflito de reserva
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AeroviaRequest'
   /api/pilotos:
     get:
       tags:
@@ -209,6 +123,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
       - name: aeroviaId
         in: path
@@ -265,6 +185,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
       - name: codigo
         in: path
@@ -314,12 +240,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PlanoRequest'
+      parameters:
+      - $ref: '#/components/parameters/Usuario'
     get:
       tags:
       - Planos
@@ -335,6 +275,12 @@ paths:
                   $ref: '#/components/schemas/Plano'
         '400':
           description: Dados malformados ou inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
           content:
             application/json:
               schema:
@@ -360,6 +306,12 @@ paths:
                 $ref: '#/components/schemas/Plano'
         '404':
           description: Recurso inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
           content:
             application/json:
               schema:
@@ -400,7 +352,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: O plano pertence a outro usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
+      - $ref: '#/components/parameters/Usuario'
       - name: id
         in: path
         required: true
@@ -443,7 +414,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: O plano pertence a outro usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
+      - $ref: '#/components/parameters/Usuario'
       - name: id
         in: path
         required: true
@@ -480,7 +470,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: O plano pertence a outro usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
+      - $ref: '#/components/parameters/Usuario'
       - name: id
         in: path
         required: true
@@ -517,7 +526,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: O plano pertence a outro usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
+      - $ref: '#/components/parameters/Usuario'
       - name: id
         in: path
         required: true
@@ -540,6 +568,12 @@ paths:
                   $ref: '#/components/schemas/Reserva'
         '404':
           description: Recurso inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
           content:
             application/json:
               schema:
@@ -575,7 +609,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: O plano pertence a outro usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
+      - $ref: '#/components/parameters/Usuario'
       - name: id
         in: path
         required: true
@@ -606,83 +659,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '401':
+          description: Cabeçalho X-Usuario ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: O plano pertence a outro usuário
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: Cadastro da rede aérea indisponível (dados de aeroportos/aerovias não puderam ser obtidos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
       parameters:
+      - $ref: '#/components/parameters/Usuario'
       - name: id
         in: path
         required: true
         schema:
           type: integer
           format: int64
+  /api/admin/outbox:
+    get:
+      tags:
+      - Operação
+      summary: Situação da publicação das aprovações (outbox)
+      responses:
+        '200':
+          description: Itens da outbox
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OutboxItem'
+  /api/admin/outbox/publicacao:
+    post:
+      tags:
+      - Operação
+      summary: Publica agora as aprovações pendentes
+      responses:
+        '200':
+          description: Resumo da rodada
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/admin/outbox/{planoId}/reenvio:
+    post:
+      tags:
+      - Operação
+      summary: Publica de novo a aprovação do plano (mesmo eventoId; o registro não duplica)
+      parameters:
+      - name: planoId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Item marcado como pendente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxItem'
+        '404':
+          description: Plano sem aprovação registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
 components:
   schemas:
-    Aeroporto:
-      type: object
-      properties:
-        codigo:
-          type: string
-          example: POA
-        nome:
-          type: string
-        vagas:
-          type: integer
-          example: 41
-    AeroportoRequest:
-      type: object
-      properties:
-        codigo:
-          type: string
-          maxLength: 10
-          example: SSA
-        nome:
-          type: string
-          example: Aeroporto de Salvador
-        vagas:
-          type: integer
-          minimum: 0
-          example: 30
-      required:
-      - codigo
-      - nome
-      - vagas
-    Aerovia:
-      type: object
-      properties:
-        id:
-          type: string
-          example: R1
-        origem:
-          type: string
-          example: POA
-        destino:
-          type: string
-          example: FLN
-        distanciaKm:
-          type: number
-          example: 363
-    AeroviaRequest:
-      type: object
-      properties:
-        id:
-          type: string
-          maxLength: 20
-          example: R9
-        origem:
-          type: string
-          example: POA
-        destino:
-          type: string
-          example: SSA
-        distanciaKm:
-          type: number
-          minimum: 0
-          exclusiveMinimum: true
-          example: 2340
-      required:
-      - id
-      - origem
-      - destino
-      - distanciaKm
-      description: 'Aerovia é imutável: identificador já existente é recusado com 409.'
     Piloto:
       type: object
       properties:
@@ -923,6 +977,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Trecho'
+        criador:
+          type: string
+          example: demo
+        aprovadoEm:
+          type: string
+          example: '2027-01-14T12:00:00'
+          description: Instante da aprovação (ausente se nunca aprovado)
     Validacao:
       type: object
       properties:
@@ -1024,3 +1085,36 @@ components:
           type: array
           items:
             type: string
+    OutboxItem:
+      type: object
+      properties:
+        eventoId:
+          type: string
+        planoId:
+          type: integer
+        situacao:
+          type: string
+          enum:
+          - PENDENTE
+          - PUBLICADA
+        tentativas:
+          type: integer
+          description: envios tentados
+        criadoEm:
+          type: string
+        ultimaTentativaEm:
+          type: string
+        publicadoEm:
+          type: string
+          description: só preenchido após confirmação do broker
+        ultimoErro:
+          type: string
+  parameters:
+    Usuario:
+      name: X-Usuario
+      in: header
+      required: true
+      description: Usuário que opera (criador do plano). Planos da carga inicial pertencem a "demo".
+      schema:
+        type: string
+      example: demo

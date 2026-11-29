@@ -57,17 +57,17 @@ Não há credenciais nem senhas na mensagem. Campos novos podem ser acrescentado
   "planoId": 7,
   "aprovadoEm": "2027-01-14T12:00:00",
   "criador": "demo",
-  "piloto": {"id": 104, "nome": "Cmte. Daniel Oliveira"},
-  "aeronave": {"prefixo": "PP-GLO", "categoria": "COMERCIAL_PASSAGEIROS", "velocidadeCruzeiroKmH": 840.00,
-               "autonomiaNominalKm": 3800.00, "companhiaAerea": "GOL", "empresaManutencao": null,
+  "piloto": {"id": 104, "nome": "Cmte. Mariana Souza"},
+  "aeronave": {"prefixo": "PP-GLO", "categoria": "COMERCIAL_PASSAGEIROS", "velocidadeCruzeiroKmH": 850.00,
+               "autonomiaNominalKm": 4500.00, "companhiaAerea": "Gol Transportes Aéreos", "empresaManutencao": null,
                "capacidadeMaximaPassageiros": 186, "capacidadeMaximaToneladas": null},
   "origem": "GRU",
   "destino": "CWB",
   "partidaPrevista": "2027-01-15T16:00:00",
-  "chegadaPrevistaDestino": "2027-01-15T16:25:43",
+  "chegadaPrevistaDestino": "2027-01-15T16:25:25",
   "trechos": [
     {"ordem": 1, "aeroviaId": "R7", "origem": "GRU", "destino": "CWB", "distanciaKm": 360.00, "altitude": 31000,
-     "entradaPrevista": "2027-01-15T16:00:00", "chegadaPrevista": "2027-01-15T16:25:43",
+     "entradaPrevista": "2027-01-15T16:00:00", "chegadaPrevista": "2027-01-15T16:25:25",
      "tipoPassagem": "POUSO", "vagaPretendida": 10, "permanenciaMinutos": 30}
   ]
 }

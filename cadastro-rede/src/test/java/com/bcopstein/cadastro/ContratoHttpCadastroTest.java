@@ -48,7 +48,7 @@ class ContratoHttpCadastroTest {
         mvc.perform(get("/aerovias/R7")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.origem").value("GRU"))
                 .andExpect(jsonPath("$.destino").value("CWB"))
-                .andExpect(jsonPath("$.distanciaKm").value(360));
+                .andExpect(jsonPath("$.distanciaKm").value(360.0));
         mvc.perform(get("/aerovias").param("origem", "CWB")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/aerovias/R99")).andExpect(status().isNotFound());

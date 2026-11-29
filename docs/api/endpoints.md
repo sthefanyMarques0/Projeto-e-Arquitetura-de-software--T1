@@ -1,31 +1,49 @@
 # API REST — operações, parâmetros, requisições e respostas
 
-Guia da API com exemplos. A especificação formal está em [`openapi.yaml`](openapi.yaml) (OpenAPI 3, seção 8.5 do enunciado).
-Base: `http://localhost:8080`. Datas no formato `AAAA-MM-DDTHH:mm:ss`, sem fuso, interpretadas em America/Sao_Paulo.
+Guia da API com exemplos. Especificações formais (OpenAPI 3), uma por serviço:
+[`gestao-planos.openapi.yaml`](gestao-planos.openapi.yaml), [`cadastro-rede.openapi.yaml`](cadastro-rede.openapi.yaml) e [`registro-aprovacoes.openapi.yaml`](registro-aprovacoes.openapi.yaml). Mensagem assíncrona: [`mensagem-plano-aprovado.md`](mensagem-plano-aprovado.md).
+
+Base: **`http://localhost:8081`** (API Gateway). Datas no formato `AAAA-MM-DDTHH:mm:ss`, sem fuso, interpretadas em America/Sao_Paulo.
+
+**Usuário:** as operações que alteram ou validam planos exigem o cabeçalho `X-Usuario` (ex.: `X-Usuario: demo`). Sem ele: `401`. Plano de outro usuário: `403`. Os planos da carga inicial pertencem a `demo`. Consultas não exigem o cabeçalho.
+
+| Caminho no gateway | Serviço |
+|---|---|
+| `/api/planos/**`, `/api/pilotos/**`, `/api/aeronaves/**`, `/api/disponibilidade/**`, `/api/admin/**`, `/` | gestão dos planos |
+| `/api/aeroportos/**`, `/api/aerovias/**` | cadastro da rede aérea (`/aeroportos`, `/aerovias` no serviço) |
+| `/api/registros/**` | registro das aprovações (`/registros` no serviço) |
 
 O roteiro completo de demonstração está em [`planos-de-voo.postman_collection.json`](planos-de-voo.postman_collection.json) (Postman → Import).
 
 ## Rede aérea, pilotos e aeronaves
 
-A carga inicial (migrações Flyway V2 e V3) traz a malha, os pilotos e as aeronaves; novos itens podem ser cadastrados pela API.
+Aeroportos e aerovias pertencem ao microsserviço **cadastro-rede** (carga inicial própria); pilotos e aeronaves continuam na gestão (migração V3). Todos podem receber novos itens pela API.
 
 | Método | Rota | Caso de uso | Sucesso | Erros |
 |---|---|---|---|---|
-| GET | `/api/aeroportos` | UC01 Consultar aeroportos | `200` lista de `{codigo, nome, vagas}` | |
+| GET | `/api/aeroportos` | UC01 Consultar aeroportos | `200` lista de `{codigo, nome, quantidadeVagas, vagas[]}` | |
+| GET | `/api/aeroportos/{codigo}` e `/api/aeroportos/{codigo}/vagas` | Consultar um aeroporto / vagas cadastradas | `200` | 404 |
 | POST | `/api/aeroportos` | UC01 Cadastrar aeroporto | `201` + `Location` | 400, 409 |
-| GET | `/api/aerovias` | UC02 Consultar aerovias | `200` lista de `{id, origem, destino, distanciaKm}` | |
+| GET | `/api/aerovias[?origem=&destino=]` | UC02 Consultar aerovias (filtros opcionais) | `200` lista de `{id, origem, destino, distanciaKm}` | |
+| GET | `/api/aerovias/{id}` | Consultar uma aerovia | `200` | 404 |
 | POST | `/api/aerovias` | UC02 Cadastrar aerovia | `201` + `Location` | 400, 404, 409 |
 | GET | `/api/pilotos` | UC03 Consultar pilotos | `200` lista de `{id, nome}` | |
 | POST | `/api/pilotos` | UC03 Cadastrar piloto | `201` + `Location` | 400, 409 |
 | GET | `/api/aeronaves` | UC04 Consultar aeronaves | `200` lista com `prefixo, categoria, velocidadeCruzeiroKmH, autonomiaNominalKm` e os campos da categoria | |
 | POST | `/api/aeronaves` | UC04 Cadastrar aeronave | `201` + `Location` | 400, 409 |
 
-Erros dos cadastros: `409` quando o código, id ou prefixo já existe (nada é sobrescrito; aerovias são imutáveis); `404` quando a aerovia referencia aeroporto inexistente; `400` para campo faltando ou inválido (vagas negativas, distância ou velocidade não positivas, origem igual ao destino, campos que não combinam com a categoria).
+Erros dos cadastros: `409` quando o código, id ou prefixo já existe (nada é sobrescrito; aerovias são imutáveis); `404` quando a aerovia referencia aeroporto inexistente; `400` para campo faltando ou inválido (vagas e quantidadeVagas juntos ou nenhum dos dois, vaga não positiva, distância ou velocidade não positivas, origem igual ao destino, campos que não combinam com a categoria).
 
 ### Cadastrar aeroporto (AeroportoRequest)
 
 ```json
-{ "codigo": "SSA", "nome": "Aeroporto de Salvador", "vagas": 30 }
+{ "codigo": "SSA", "nome": "Aeroporto de Salvador", "quantidadeVagas": 30 }
+```
+
+ou, com as vagas identificadas uma a uma:
+
+```json
+{ "codigo": "REC", "nome": "Aeroporto do Recife", "vagas": [1, 2, 3, 10] }
 ```
 
 ### Cadastrar aerovia (AeroviaRequest)
@@ -86,7 +104,19 @@ Vagas: `{ "aeroportoCodigo": "CWB", "inicio": ..., "fim": ..., "quantidadeDispon
 | POST | `/api/planos/{id}/abandono` | UC15 Abandonar | `200` | 404, 409 |
 | POST | `/api/planos/{id}/cancelamento` | UC16 Cancelar | `200` | 404, 409 |
 
-`situacao`: `EM_EDICAO`, `APROVADO`, `CANCELADO`, `ABANDONADO`.
+`situacao`: `EM_EDICAO`, `APROVADO`, `CANCELADO`, `ABANDONADO`. Todas as operações `POST`/`PUT` acima exigem `X-Usuario` (401) e, exceto criar, que o usuário seja o criador do plano (403). Qualquer operação que precise de aeroportos ou aerovias responde `503` se o cadastro estiver indisponível.
+
+## Registro das aprovações e operação
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/registros` | Lista os registros históricos (resumo) |
+| GET | `/api/registros/planos/{planoId}` | Registro de um plano com a cópia da mensagem (`aprovacao`); 404 se ainda não registrado |
+| GET | `/api/registros/diagnostico` | Registros, repetições ignoradas, mensagens na fila e na fila de falhas |
+| POST | `/api/registros/falhas/reprocessamento` | Devolve a fila de falhas para a fila principal |
+| GET | `/api/admin/outbox` | Situação da publicação das aprovações (tentativas, publicado em, último erro) |
+| POST | `/api/admin/outbox/publicacao` | Publica as pendentes agora |
+| POST | `/api/admin/outbox/{planoId}/reenvio` | Publica de novo a mesma mensagem (mesmo `eventoId`) |
 
 ### Criar ou editar (PlanoRequest)
 
@@ -152,6 +182,9 @@ Corpo padronizado: `{ "status": 409, "erro": "Conflict", "mensagem": "...", "det
 | Código | Quando |
 |---|---|
 | 400 | JSON ilegível, data fora do formato, campo obrigatório ausente, pouso sem permanência, período com início ≥ fim |
+| 401 | Cabeçalho `X-Usuario` ausente numa operação sobre plano |
+| 403 | Plano pertence a outro usuário |
 | 404 | Plano, piloto, aeronave, aeroporto ou aerovia inexistente |
 | 409 | Operação não permitida na situação atual (alterar/validar/aprovar plano que não está em edição, cancelar plano não aprovado ou já executado, aprovar com partida passada) ou conflito de reserva concorrente |
 | 422 | Aprovação recusada porque o plano não passa na validação (`detalhes` traz os erros) |
+| 503 | Cadastro da rede aérea indisponível ou sem resposta (a gestão não valida nem aprova sem esses dados); no gateway, nenhuma instância disponível do serviço de destino |

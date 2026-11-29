@@ -2,17 +2,46 @@
 !include <C4/C4_Container>
 LAYOUT_TOP_DOWN()
 
-title C4 Nível 2 – Contêineres: Sistema de Gestão de Planos de Voo
+title C4 Nível 2 – Contêineres: Sistema de Gestão de Planos de Voo (parte 2)
 
-Person(usuario, "Usuário de planejamento de voo", "Elabora e gerencia planos de voo.")
-System_Ext(cliente, "Aplicação cliente HTTP", "Postman, curl, VS Code REST Client.")
+Person(usuario, "Usuário de planejamento de voo", "Cabeçalho X-Usuario")
+System_Ext(cliente, "Aplicação cliente HTTP", "Postman, curl")
+System_Ext(outros, "Outras aplicações", "Clientes independentes do cadastro")
 
 System_Boundary(sistema, "Sistema de Gestão de Planos de Voo") {
-  Container(api, "API de Planos de Voo", "Java 25, Spring Boot 4.1, Spring Data JPA, Flyway", "Expõe a API REST, executa os casos de uso e as regras do domínio e coordena as reservas de forma transacional. Ao iniciar, aplica as migrações e a carga inicial.")
-  ContainerDb(bd, "Banco de dados", "H2 em modo arquivo (./data/planos-de-voo.mv.db)", "Executa embutido no processo da API e persiste em disco: rede aérea, frota, planos, trechos e reservas por slot. Restrições UNIQUE impedem reserva duplicada de altitude ou vaga no mesmo slot.")
+  Container(gateway, "API Gateway", "Spring Cloud Gateway (WebFlux), porta 8081", "Ponto de entrada único. Rotas explícitas por caminho; destinos lb://nome resolvidos pelo Eureka com balanceamento; reescreve /api/aeroportos, /api/aerovias e /api/registros; repete GET em falha de instância.")
+  Container(eureka, "Servidor de nomes", "Spring Cloud Netflix Eureka, porta 8761", "Catálogo das instâncias registradas (registro e descoberta). Não transporta requisições nem mensagens.")
+
+  Container(gestao, "Gestão dos planos", "Java 25, Spring Boot 4.1, JPA, Flyway, Spring AMQP; porta 8091", "Pilotos, aeronaves, planos (criação, edição, validação, aprovação, abandono, cancelamento), ocupação e reservas, propriedade dos planos. Grava a intenção de envio da aprovação na outbox e a publica.")
+  ContainerDb(dbGestao, "Banco da gestão", "H2 em arquivo (gestao-planos/data)", "Pilotos, aeronaves, planos, trechos, reservas por slot (UNIQUE recurso+slot) e outbox das aprovações. Guarda só os identificadores da rede aérea.")
+
+  Container(cadastro, "Cadastro da rede aérea", "Java 25, Spring Boot 4.1, JPA, Flyway; porta 8092", "Aeroportos, vagas cadastradas (identificadas por número) e aerovias imutáveis. API própria (/aeroportos, /aerovias) e carga inicial.")
+  ContainerDb(dbCadastro, "Banco do cadastro", "H2 em arquivo (cadastro-rede/data)", "Aeroportos, vagas e aerovias")
+
+  Container(registro, "Registro das aprovações", "Java 25, Spring Boot 4.1, JPA, Flyway, Spring AMQP; porta 8093", "Consome as aprovações efetivadas, guarda a cópia histórica de forma idempotente e oferece consultas (/registros).")
+  ContainerDb(dbRegistro, "Banco do registro", "H2 em arquivo (registro-aprovacoes/data)", "Registros das aprovações com o JSON recebido")
+
+  ContainerQueue(rabbit, "RabbitMQ", "RabbitMQ 4 (Docker), portas 5672/15672", "Exchange planos.eventos; fila durável registro.planos-aprovados; fila de falhas registro.planos-aprovados.dlq")
 }
 
 Rel(usuario, cliente, "Usa")
-Rel(cliente, api, "Chama endpoints", "HTTP/JSON")
-Rel(api, bd, "Lê e grava; migrações e carga inicial", "JDBC / JPA (Hibernate), Flyway")
+Rel(cliente, gateway, "Chama a API", "HTTP/JSON")
+Rel(outros, cadastro, "Consultam e incluem (direto ou pelo gateway)", "HTTP/JSON")
+
+Rel(gateway, gestao, "Encaminha /api/planos, /api/pilotos, /api/aeronaves, /api/disponibilidade, /api/admin", "HTTP")
+Rel(gateway, cadastro, "Encaminha /api/aeroportos, /api/aerovias", "HTTP")
+Rel(gateway, registro, "Encaminha /api/registros", "HTTP")
+Rel_L(gateway, eureka, "Busca o catálogo de instâncias", "HTTP")
+
+Rel(gestao, cadastro, "Consulta aeroportos, vagas e aerovias (síncrono, timeouts 2 s/3 s)", "HTTP/JSON, nome lógico cadastro-rede")
+Rel(gestao, rabbit, "Publica 'plano aprovado' (persistente, confirmada pelo broker)", "AMQP")
+Rel(rabbit, registro, "Entrega a fila de aprovações", "AMQP")
+
+Rel(gestao, eureka, "Registra-se e descobre o cadastro", "HTTP")
+Rel(cadastro, eureka, "Registra-se", "HTTP")
+Rel(registro, eureka, "Registra-se", "HTTP")
+
+Rel(gestao, dbGestao, "Lê e grava; migrações", "JDBC/JPA, Flyway")
+Rel(cadastro, dbCadastro, "Lê e grava; migrações", "JDBC/JPA, Flyway")
+Rel(registro, dbRegistro, "Lê e grava; migrações", "JDBC/JPA, Flyway")
 @enduml

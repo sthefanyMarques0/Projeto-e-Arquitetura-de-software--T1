@@ -1,0 +1,32 @@
+@startuml c4-3-componentes-cadastro
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+
+title C4 Nível 3 – Componentes: Cadastro da rede aérea
+
+Container(gateway, "API Gateway", "/api/aeroportos, /api/aerovias (RewritePath)")
+Container(gestao, "Gestão dos planos", "RedeAereaHttpAdapter")
+System_Ext(outros, "Clientes HTTP independentes")
+ContainerDb(bd, "Banco do cadastro", "H2 (arquivo)")
+
+Container_Boundary(cad, "Cadastro da rede aérea") {
+  Component(ctrl, "RedeAereaController + TratadorDeErros", "@RestController", "/aeroportos, /aeroportos/{codigo}, /aeroportos/{codigo}/vagas, /aerovias (?origem&destino), /aerovias/{id}; 400/404/409")
+  Component(portasIn, "CadastroRedeAerea, ConsultaRedeAerea", "port.in", "Inclusão e consulta")
+  Component(servico, "RedeAereaService", "@Service @Transactional", "Recusa identificador repetido; aerovia exige aeroportos do próprio serviço")
+  Component(dominio, "Aeroporto, Aerovia", "domain", "Vagas identificadas por número; aerovia orientada e imutável")
+  Component(portasOut, "AeroportoRepositorio, AeroviaRepositorio", "port.out", "")
+  Component(jpa, "AeroportoJpaAdapter, AeroviaJpaAdapter", "Spring Data JPA", "Tabelas aeroportos, aeroporto_vagas, aerovias")
+  Component(flyway, "Migrações Flyway", "V1 esquema, V2 carga inicial", "POA, FLN, CWB, GRU e R1–R8; executa uma vez")
+}
+
+Rel(gateway, ctrl, "HTTP")
+Rel(gestao, ctrl, "GET por identificador", "HTTP/JSON")
+Rel(outros, ctrl, "HTTP/JSON")
+Rel(ctrl, portasIn, "usa")
+Rel(servico, portasIn, "implementa")
+Rel(servico, dominio, "usa")
+Rel(servico, portasOut, "usa")
+Rel(jpa, portasOut, "implementa")
+Rel(jpa, bd, "JDBC")
+Rel(flyway, bd, "migra")
+@enduml

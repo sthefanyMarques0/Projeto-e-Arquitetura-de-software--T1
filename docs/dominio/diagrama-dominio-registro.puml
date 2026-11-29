@@ -1,0 +1,36 @@
+@startuml diagrama-dominio-registro
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+title Modelo de domínio – microsserviço registro-aprovacoes
+
+class RegistroAprovacao <<histórico>> {
+  eventoId: String {único}
+  versaoContrato: int
+  planoId: Long {único}
+  aprovadoEm: LocalDateTime
+  criador: String
+  pilotoId, pilotoNome
+  prefixoAeronave, categoriaAeronave
+  origem, destino
+  partidaPrevista, chegadaPrevistaDestino
+  quantidadeTrechos: int
+  conteudo: JSON (cópia integral da mensagem)
+  recebidoEm: LocalDateTime
+}
+class "MensagemPlanoAprovado v1" as Msg <<contrato de transporte>> {
+  eventoId, versaoContrato, planoId, aprovadoEm, criador
+  piloto, aeronave, origem, destino
+  partidaPrevista, chegadaPrevistaDestino
+  trechos[ordem, aeroviaId, origem, destino, distanciaKm,
+          altitude, entradaPrevista, chegadaPrevista,
+          tipoPassagem, vagaPretendida, permanenciaMinutos]
+}
+Msg ..> RegistroAprovacao : convertida em >
+
+note bottom of RegistroAprovacao
+  Um registro por aprovação (idempotente por eventoId e planoId).
+  Não é a base operacional: cancelamento posterior não o altera.
+  A consulta não depende da gestão nem do cadastro.
+end note
+@enduml

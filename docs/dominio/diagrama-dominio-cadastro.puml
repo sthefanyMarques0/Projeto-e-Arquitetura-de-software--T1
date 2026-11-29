@@ -1,0 +1,34 @@
+@startuml diagrama-dominio-cadastro
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+title Modelo de domínio – microsserviço cadastro-rede
+
+class Aeroporto {
+  -codigo: String {único}
+  -nome: String
+  -vagas: SortedSet<Integer>
+  +getQuantidadeVagas(): int
+  +{static} vagasNumeradas(quantidade: int): List<Integer>
+}
+class Vaga <<identificador>> {
+  numero: int (>= 1)
+}
+class Aerovia <<imutável>> {
+  -id: String {único}
+  -distanciaKm: BigDecimal (> 0)
+}
+Aeroporto "1" *-- "0..*" Vaga : vagas cadastradas >
+Aerovia --> "1" Aeroporto : origem >
+Aerovia --> "1" Aeroporto : destino >
+
+note bottom of Aerovia
+  origem ≠ destino; os dois aeroportos
+  precisam existir neste serviço.
+  Inclusão com id repetido é recusada (409).
+end note
+note right of Vaga
+  Existência e identificação da vaga.
+  A ocupação por slot é da gestão dos planos.
+end note
+@enduml
