@@ -1,0 +1,27 @@
+# RabbitMQ para a comunicação assíncrona com o registro das aprovações.
+#   docker compose -f infra/docker-compose.yml up -d      (sobe)
+#   docker compose -f infra/docker-compose.yml stop       (para o broker, sem perder dados — demonstração de falha)
+#   docker compose -f infra/docker-compose.yml start      (volta)
+# Painel: http://localhost:15672 (usuário planos / senha planos)
+# A topologia (exchanges, filas duráveis e fila de falhas) é declarada pelas próprias aplicações ao conectar.
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: planos-rabbitmq
+    hostname: planos-rabbitmq        # nome fixo: os dados do volume pertencem a este nó
+    ports:
+      - "5672:5672"                  # AMQP (aplicações)
+      - "15672:15672"                # painel de administração
+    environment:
+      RABBITMQ_DEFAULT_USER: planos
+      RABBITMQ_DEFAULT_PASS: planos
+    volumes:
+      - rabbitmq-dados:/var/lib/rabbitmq   # filas duráveis e mensagens persistentes sobrevivem a reinícios
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  rabbitmq-dados:

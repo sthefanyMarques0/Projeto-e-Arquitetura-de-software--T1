@@ -29,13 +29,20 @@ spring:
             - id: gestao-planos
               uri: lb://gestao-planos
               predicates:
-                - Path=/api/planos, /api/planos/**, /api/pilotos, /api/pilotos/**, /api/aeronaves, /api/aeronaves/**, /api/disponibilidade/**, /
+                - Path=/api/planos, /api/planos/**, /api/pilotos, /api/pilotos/**, /api/aeronaves, /api/aeronaves/**, /api/disponibilidade/**, /api/admin/**, /
             # ---- Rede aérea: microsserviço de cadastro (etapa 3) ----
             # O cadastro usa caminhos próprios (/aeroportos, /aerovias); o gateway adapta /api/... para eles.
             - id: cadastro-rede
               uri: lb://cadastro-rede
               predicates:
                 - Path=/api/aeroportos, /api/aeroportos/**, /api/aerovias, /api/aerovias/**
+              filters:
+                - RewritePath=/api/(?<resto>.*), /$\{resto}
+            # ---- Registro histórico das aprovações (etapa 4) ----
+            - id: registro-aprovacoes
+              uri: lb://registro-aprovacoes
+              predicates:
+                - Path=/api/registros, /api/registros/**
               filters:
                 - RewritePath=/api/(?<resto>.*), /$\{resto}
 

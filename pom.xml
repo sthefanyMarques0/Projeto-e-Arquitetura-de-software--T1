@@ -19,5 +19,6 @@
 		<module>infra/api-gateway</module>
 		<module>cadastro-rede</module>
 		<module>gestao-planos</module>
+		<module>registro-aprovacoes</module>
 	</modules>
 </project>

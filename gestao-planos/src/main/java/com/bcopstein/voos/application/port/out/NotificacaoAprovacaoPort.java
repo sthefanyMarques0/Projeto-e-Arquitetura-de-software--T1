@@ -1,6 +1,7 @@
 package com.bcopstein.voos.application.port.out;
 
 import com.bcopstein.voos.application.event.AprovacaoEfetivada;
+import java.util.Set;
 
 /**
  * Comunica que uma aprovação foi efetivada. É chamado pelo caso de uso de aprovação <b>dentro da mesma
@@ -11,4 +12,7 @@ import com.bcopstein.voos.application.event.AprovacaoEfetivada;
  */
 public interface NotificacaoAprovacaoPort {
     void aprovacaoEfetivada(AprovacaoEfetivada aprovacao);
+
+    /** Planos cuja aprovação já teve a intenção de envio registrada (evita duplicar na carga inicial). */
+    Set<Long> planosComAprovacaoRegistrada();
 }

@@ -59,6 +59,11 @@ class PropriedadeENotificacaoTest {
         public void aprovacaoEfetivada(AprovacaoEfetivada aprovacao) {
             recebidas.add(aprovacao);
         }
+
+        @Override
+        public java.util.Set<Long> planosComAprovacaoRegistrada() {
+            return java.util.Set.of();
+        }
     }
 
     @Autowired Notificacoes notificacoes;
