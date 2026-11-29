@@ -1,6 +1,6 @@
 package com.bcopstein.voos.adapter.out.persistence.adapter;
 
-import com.bcopstein.voos.adapter.out.persistence.mapper.RedeAereaPersistenceMapper;
+import com.bcopstein.voos.adapter.out.persistence.mapper.PilotoPersistenceMapper;
 import com.bcopstein.voos.adapter.out.persistence.repository.PilotoJpaRepository;
 import com.bcopstein.voos.application.port.out.ConsultaPilotosPort;
 import com.bcopstein.voos.domain.model.piloto.Piloto;
@@ -19,16 +19,16 @@ public class ConsultaPilotosJpaAdapter implements ConsultaPilotosPort {
 
     @Override
     public List<Piloto> listar() {
-        return repository.findAll(Sort.by("id")).stream().map(RedeAereaPersistenceMapper::toDomain).toList();
+        return repository.findAll(Sort.by("id")).stream().map(PilotoPersistenceMapper::toDomain).toList();
     }
 
     @Override
     public Optional<Piloto> buscar(Long id) {
-        return repository.findById(id).map(RedeAereaPersistenceMapper::toDomain);
+        return repository.findById(id).map(PilotoPersistenceMapper::toDomain);
     }
 
     @Override
     public Piloto salvar(Piloto piloto) {
-        return RedeAereaPersistenceMapper.toDomain(repository.save(RedeAereaPersistenceMapper.toEntity(piloto)));
+        return PilotoPersistenceMapper.toDomain(repository.save(PilotoPersistenceMapper.toEntity(piloto)));
     }
 }

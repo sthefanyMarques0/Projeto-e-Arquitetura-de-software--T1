@@ -2,7 +2,7 @@ package com.bcopstein.voos.adapter.in.rest.controller;
 
 import com.bcopstein.voos.adapter.in.rest.dto.PilotoRequest;
 import com.bcopstein.voos.adapter.in.rest.dto.PilotoResponse;
-import com.bcopstein.voos.adapter.in.rest.mapper.RedeAereaRestMapper;
+import com.bcopstein.voos.adapter.in.rest.mapper.PilotoRestMapper;
 import com.bcopstein.voos.application.port.in.CadastrarPiloto;
 import com.bcopstein.voos.application.port.in.ConsultarPilotos;
 import com.bcopstein.voos.domain.model.piloto.Piloto;
@@ -28,13 +28,13 @@ public class PilotoController {
 
     @GetMapping("/api/pilotos")
     public List<PilotoResponse> consultar() {
-        return consultarPilotos.consultar().stream().map(RedeAereaRestMapper::toResponse).toList();
+        return consultarPilotos.consultar().stream().map(PilotoRestMapper::toResponse).toList();
     }
 
     @PostMapping("/api/pilotos")
     public ResponseEntity<PilotoResponse> cadastrar(@Valid @RequestBody PilotoRequest request) {
         Piloto piloto = cadastrarPiloto.cadastrar(request.id(), request.nome());
         return ResponseEntity.created(URI.create("/api/pilotos/" + piloto.getId()))
-                .body(RedeAereaRestMapper.toResponse(piloto));
+                .body(PilotoRestMapper.toResponse(piloto));
     }
 }

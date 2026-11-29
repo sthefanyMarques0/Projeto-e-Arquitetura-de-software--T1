@@ -9,8 +9,6 @@ import com.bcopstein.voos.application.port.in.AprovarPlano;
 import com.bcopstein.voos.application.port.in.CancelarPlano;
 import com.bcopstein.voos.application.port.in.ConsultarAeronaves;
 import com.bcopstein.voos.application.port.in.ConsultarDisponibilidade;
-import com.bcopstein.voos.application.port.in.ConsultarAeroportos;
-import com.bcopstein.voos.application.port.in.ConsultarAerovias;
 import com.bcopstein.voos.application.port.in.ConsultarPlanos;
 import com.bcopstein.voos.application.port.in.CriarPlano;
 import com.bcopstein.voos.application.port.in.DadosPlanoCommand;
@@ -39,8 +37,6 @@ class PlanosDeVooIntegracaoTest {
     /** Usuário criador dos planos da carga inicial (migração V6). */
     private static final String DEMO = "demo";
 
-    @Autowired ConsultarAeroportos consultarAeroportos;
-    @Autowired ConsultarAerovias consultarAerovias;
     @Autowired ConsultarAeronaves consultarAeronaves;
     @Autowired ConsultarPlanos consultarPlanos;
     @Autowired CriarPlano criarPlano;
@@ -52,8 +48,6 @@ class PlanosDeVooIntegracaoTest {
 
     @Test
     void cargaInicialDisponivel() {
-        assertEquals(4, consultarAeroportos.consultar().size());
-        assertEquals(8, consultarAerovias.consultar().size());
         assertEquals(5, consultarAeronaves.consultar().size());
         assertEquals(5, consultarPlanos.porSituacao(SituacaoPlano.APROVADO).size());
         assertEquals(4, consultarPlanos.reservasDoPlano(1L).size());

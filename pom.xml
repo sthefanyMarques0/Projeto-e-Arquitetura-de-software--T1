@@ -17,6 +17,7 @@
 	<modules>
 		<module>infra/eureka-server</module>
 		<module>infra/api-gateway</module>
+		<module>cadastro-rede</module>
 		<module>gestao-planos</module>
 	</modules>
 </project>

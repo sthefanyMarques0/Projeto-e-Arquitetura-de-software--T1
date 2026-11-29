@@ -1,0 +1,160 @@
+openapi: 3.0.3
+info:
+  title: Cadastro da rede aérea
+  version: "1.0"
+  description: |
+    Microsserviço responsável pelos aeroportos, suas vagas cadastradas e as aerovias.
+    Contrato independente da gestão dos planos: pode ser usado por qualquer cliente HTTP.
+
+    - Acesso direto (mesma máquina): http://localhost:8092 com os caminhos abaixo.
+    - Acesso pelo gateway: http://localhost:8081/api/aeroportos e /api/aerovias (o gateway remove o prefixo /api).
+
+    Aeroportos e aerovias não são alterados nem excluídos: um identificador já cadastrado é recusado com 409.
+    Códigos de aeroporto e identificadores de aerovia são normalizados para maiúsculas.
+servers:
+  - url: http://localhost:8092
+    description: instância direta
+  - url: http://localhost:8081/api
+    description: pelo API Gateway
+paths:
+  /aeroportos:
+    get:
+      summary: Lista os aeroportos com suas vagas
+      responses:
+        "200":
+          description: Aeroportos em ordem de código
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Aeroporto"}}
+    post:
+      summary: Inclui um aeroporto
+      description: Informe as vagas por número (`vagas`) ou apenas a quantidade (`quantidadeVagas`, gera 1..N). Exatamente um dos dois.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AeroportoRequest"}
+            examples:
+              porQuantidade: {value: {codigo: SSA, nome: Aeroporto de Salvador, quantidadeVagas: 30}}
+              porNumero: {value: {codigo: REC, nome: Aeroporto do Recife, vagas: [1, 2, 3, 10]}}
+      responses:
+        "201":
+          description: Incluído (cabeçalho Location com /aeroportos/{codigo})
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Aeroporto"}
+        "400": {$ref: "#/components/responses/Erro"}
+        "409": {$ref: "#/components/responses/Erro"}
+  /aeroportos/{codigo}:
+    get:
+      summary: Consulta um aeroporto (usado pela gestão nas validações)
+      parameters: [{name: codigo, in: path, required: true, schema: {type: string}, example: POA}]
+      responses:
+        "200":
+          description: Aeroporto
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Aeroporto"}
+        "404": {$ref: "#/components/responses/Erro"}
+  /aeroportos/{codigo}/vagas:
+    get:
+      summary: Vagas cadastradas de um aeroporto (existência; a ocupação é da gestão dos planos)
+      parameters: [{name: codigo, in: path, required: true, schema: {type: string}, example: CWB}]
+      responses:
+        "200":
+          description: Vagas
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Vagas"}
+        "404": {$ref: "#/components/responses/Erro"}
+  /aerovias:
+    get:
+      summary: Lista aerovias, com filtros opcionais por origem e/ou destino
+      parameters:
+        - {name: origem, in: query, required: false, schema: {type: string}, example: POA}
+        - {name: destino, in: query, required: false, schema: {type: string}, example: GRU}
+      responses:
+        "200":
+          description: Aerovias em ordem de identificador
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Aerovia"}}
+    post:
+      summary: Inclui uma aerovia (os dois aeroportos precisam existir neste serviço)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AeroviaRequest"}
+            example: {id: R9, origem: POA, destino: SSA, distanciaKm: 2340}
+      responses:
+        "201":
+          description: Incluída (cabeçalho Location com /aerovias/{id})
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Aerovia"}
+        "400": {$ref: "#/components/responses/Erro"}
+        "404": {$ref: "#/components/responses/Erro"}
+        "409": {$ref: "#/components/responses/Erro"}
+  /aerovias/{id}:
+    get:
+      summary: Consulta uma aerovia (usado pela gestão nas validações)
+      parameters: [{name: id, in: path, required: true, schema: {type: string}, example: R1}]
+      responses:
+        "200":
+          description: Aerovia
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Aerovia"}
+        "404": {$ref: "#/components/responses/Erro"}
+components:
+  responses:
+    Erro:
+      description: "Erro: 400 dados inválidos, 404 inexistente, 409 identificador já cadastrado"
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Erro"}
+  schemas:
+    Aeroporto:
+      type: object
+      properties:
+        codigo: {type: string, example: POA}
+        nome: {type: string}
+        quantidadeVagas: {type: integer, example: 41}
+        vagas: {type: array, items: {type: integer, minimum: 1}, example: [1, 2, 3]}
+    AeroportoRequest:
+      type: object
+      required: [codigo, nome]
+      properties:
+        codigo: {type: string, maxLength: 10}
+        nome: {type: string}
+        vagas: {type: array, items: {type: integer, minimum: 1}}
+        quantidadeVagas: {type: integer, minimum: 0}
+    Vagas:
+      type: object
+      properties:
+        aeroporto: {type: string}
+        quantidade: {type: integer}
+        vagas: {type: array, items: {type: integer}}
+    Aerovia:
+      type: object
+      properties:
+        id: {type: string, example: R1}
+        origem: {type: string, example: POA}
+        destino: {type: string, example: FLN}
+        distanciaKm: {type: number, example: 363}
+    AeroviaRequest:
+      type: object
+      required: [id, origem, destino, distanciaKm]
+      properties:
+        id: {type: string, maxLength: 20}
+        origem: {type: string}
+        destino: {type: string}
+        distanciaKm: {type: number, exclusiveMinimum: true, minimum: 0}
+    Erro:
+      type: object
+      properties:
+        status: {type: integer}
+        erro: {type: string}
+        mensagem: {type: string}
+        detalhes: {type: array, items: {type: string}}

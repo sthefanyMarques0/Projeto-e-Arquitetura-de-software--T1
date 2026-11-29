@@ -1287,7 +1287,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"SSA\",\n  \"nome\": \"Aeroporto de Salvador\",\n  \"vagas\": 30\n}",
+              "raw": "{\n  \"codigo\": \"SSA\",\n  \"nome\": \"Aeroporto de Salvador\",\n  \"quantidadeVagas\": 30\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1335,7 +1335,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"POA\",\n  \"nome\": \"Outro\",\n  \"vagas\": 10\n}",
+              "raw": "{\n  \"codigo\": \"POA\",\n  \"nome\": \"Outro\",\n  \"quantidadeVagas\": 10\n}",
               "options": {
                 "raw": {
                   "language": "json"
