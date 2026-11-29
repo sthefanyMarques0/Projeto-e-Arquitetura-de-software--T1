@@ -1,0 +1,57 @@
+# API Gateway: ponto de entrada único. Clientes externos usam somente esta porta.
+server:
+  port: ${PORTA:8081}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Rotas explícitas: só os caminhos abaixo são publicados (o localizador automático fica desligado).
+          discovery:
+            locator:
+              enabled: false
+          httpclient:
+            connect-timeout: 2000      # ms para abrir conexão com a instância
+            response-timeout: 15s      # tempo máximo de resposta da instância
+          default-filters:
+            # GET é seguro para repetir: se uma instância falhar, tenta de novo (o balanceador escolhe a instância).
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                series: SERVER_ERROR
+                exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+          routes:
+            # ---- Gestão dos planos (pilotos, aeronaves, planos, reservas, disponibilidade) ----
+            - id: gestao-planos
+              uri: lb://gestao-planos
+              predicates:
+                - Path=/api/planos, /api/planos/**, /api/pilotos, /api/pilotos/**, /api/aeronaves, /api/aeronaves/**, /api/disponibilidade/**, /
+            # ---- Rede aérea: na etapa 2 ainda é servida pela gestão (será extraída na etapa 3) ----
+            - id: rede-aerea
+              uri: lb://gestao-planos
+              predicates:
+                - Path=/api/aeroportos, /api/aeroportos/**, /api/aerovias, /api/aerovias/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    hostname: localhost
+    prefer-ip-address: false
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      access: read-only
