@@ -3,5 +3,5 @@ package com.bcopstein.voos.application.port.in;
 import com.bcopstein.voos.domain.model.plano.PlanoDeVoo;
 
 public interface EditarPlano {
-    PlanoDeVoo editar(Long planoId, DadosPlanoCommand dados);
+    PlanoDeVoo editar(String usuario, Long planoId, DadosPlanoCommand dados);
 }

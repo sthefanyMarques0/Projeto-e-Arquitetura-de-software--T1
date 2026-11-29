@@ -26,8 +26,8 @@ public class CancelarPlanoUseCase implements CancelarPlano {
 
     @Override
     @Transactional
-    public PlanoDeVoo cancelar(Long planoId) {
-        PlanoDeVoo plano = referencias.plano(planoId);
+    public PlanoDeVoo cancelar(String usuario, Long planoId) {
+        PlanoDeVoo plano = referencias.planoDoUsuario(planoId, usuario);
         plano.cancelar(relogio.agora());
         reservas.liberarDoPlano(planoId);
         return planos.salvar(plano);

@@ -1,5 +1,6 @@
 package com.bcopstein.voos.domain.model.plano;
 
+import com.bcopstein.voos.domain.exception.AcessoNegadoException;
 import com.bcopstein.voos.domain.exception.DadosInvalidosException;
 import com.bcopstein.voos.domain.exception.OperacaoNaoPermitidaException;
 import com.bcopstein.voos.domain.model.aeronave.Aeronave;
@@ -13,9 +14,11 @@ import java.util.Optional;
 /**
  * Raiz do agregado: o plano e seus trechos são alterados somente por meio dele,
  * o que garante que somente planos em edição sejam modificados.
+ * O criador é o usuário que criou o plano: somente ele pode operar sobre o plano.
  */
 public class PlanoDeVoo {
     private final Long id;
+    private final String criador;
     private Piloto piloto;
     private Aeronave aeronave;
     private Aeroporto origem;
@@ -23,10 +26,13 @@ public class PlanoDeVoo {
     private LocalDateTime partidaPrevista;
     private SituacaoPlano situacao;
     private List<Trecho> trechos;
+    private LocalDateTime aprovadoEm;
 
-    private PlanoDeVoo(Long id, Piloto piloto, Aeronave aeronave, Aeroporto origem, Aeroporto destino,
-                       LocalDateTime partidaPrevista, SituacaoPlano situacao, List<Trecho> trechos) {
+    private PlanoDeVoo(Long id, String criador, Piloto piloto, Aeronave aeronave, Aeroporto origem, Aeroporto destino,
+                       LocalDateTime partidaPrevista, SituacaoPlano situacao, List<Trecho> trechos,
+                       LocalDateTime aprovadoEm) {
         this.id = id;
+        this.criador = criador;
         this.piloto = piloto;
         this.aeronave = aeronave;
         this.origem = origem;
@@ -34,19 +40,33 @@ public class PlanoDeVoo {
         this.partidaPrevista = partidaPrevista;
         this.situacao = situacao;
         this.trechos = new ArrayList<>(trechos);
+        this.aprovadoEm = aprovadoEm;
     }
 
-    /** Todo plano nasce em edição e sem percurso. */
-    public static PlanoDeVoo criar(Piloto piloto, Aeronave aeronave, Aeroporto origem, Aeroporto destino,
+    /** Todo plano nasce em edição e sem percurso, pertencendo ao usuário que o criou. */
+    public static PlanoDeVoo criar(String criador, Piloto piloto, Aeronave aeronave, Aeroporto origem, Aeroporto destino,
                                    LocalDateTime partidaPrevista) {
+        if (criador == null || criador.isBlank()) {
+            throw new DadosInvalidosException("Plano deve ter um usuário criador.");
+        }
         exigirDados(piloto, aeronave, origem, destino, partidaPrevista);
-        return new PlanoDeVoo(null, piloto, aeronave, origem, destino, partidaPrevista, SituacaoPlano.EM_EDICAO, List.of());
+        return new PlanoDeVoo(null, criador, piloto, aeronave, origem, destino, partidaPrevista, SituacaoPlano.EM_EDICAO,
+                List.of(), null);
     }
 
     /** Reconstrói um plano já persistido. */
-    public static PlanoDeVoo reconstituir(Long id, Piloto piloto, Aeronave aeronave, Aeroporto origem, Aeroporto destino,
-                                          LocalDateTime partidaPrevista, SituacaoPlano situacao, List<Trecho> trechos) {
-        return new PlanoDeVoo(id, piloto, aeronave, origem, destino, partidaPrevista, situacao, trechos);
+    public static PlanoDeVoo reconstituir(Long id, String criador, Piloto piloto, Aeronave aeronave, Aeroporto origem,
+                                          Aeroporto destino, LocalDateTime partidaPrevista, SituacaoPlano situacao,
+                                          List<Trecho> trechos, LocalDateTime aprovadoEm) {
+        return new PlanoDeVoo(id, criador, piloto, aeronave, origem, destino, partidaPrevista, situacao, trechos, aprovadoEm);
+    }
+
+    /** Somente o criador pode alterar, validar, aprovar, abandonar ou cancelar o plano. */
+    public void garantirCriador(String usuario) {
+        if (usuario == null || !usuario.equals(criador)) {
+            throw new AcessoNegadoException("O plano " + id + " pertence ao usuário '" + criador
+                    + "'. Somente o criador pode realizar esta operação.");
+        }
     }
 
     /** Altera os dados gerais. Se a aeronave mudar, as chegadas dos trechos são recalculadas. */
@@ -68,9 +88,11 @@ public class PlanoDeVoo {
         this.trechos = new ArrayList<>(novosTrechos);
     }
 
-    public void aprovar() {
+    /** Marca o plano como aprovado no instante informado (as reservas são efetivadas pelo caso de uso). */
+    public void aprovar(LocalDateTime instante) {
         garantirEmEdicao("aprovado");
         this.situacao = SituacaoPlano.APROVADO;
+        this.aprovadoEm = instante;
     }
 
     public void abandonar() {
@@ -113,6 +135,11 @@ public class PlanoDeVoo {
     }
 
     public Long getId() { return id; }
+
+    public String getCriador() { return criador; }
+
+    /** Instante em que a aprovação foi efetivada; vazio se o plano nunca foi aprovado. */
+    public Optional<LocalDateTime> getAprovadoEm() { return Optional.ofNullable(aprovadoEm); }
 
     public Piloto getPiloto() { return piloto; }
 

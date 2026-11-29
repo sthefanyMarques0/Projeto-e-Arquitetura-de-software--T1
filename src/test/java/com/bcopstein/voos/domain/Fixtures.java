@@ -39,6 +39,7 @@ public final class Fixtures {
     private Fixtures() {}
 
     public static PlanoDeVoo plano(Aeronave aeronave, Aeroporto origem, Aeroporto destino, LocalDateTime partida, List<Trecho> trechos) {
-        return PlanoDeVoo.reconstituir(1L, PILOTO, aeronave, origem, destino, partida, SituacaoPlano.EM_EDICAO, trechos);
+        return PlanoDeVoo.reconstituir(1L, "demo", PILOTO, aeronave, origem, destino, partida, SituacaoPlano.EM_EDICAO,
+                trechos, null);
     }
 }

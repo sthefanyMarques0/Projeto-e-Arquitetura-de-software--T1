@@ -2,10 +2,9 @@ package com.bcopstein.voos.application.usecase.plano;
 
 import com.bcopstein.voos.application.exception.RecursoNaoEncontradoException;
 import com.bcopstein.voos.application.port.out.ConsultaAeronavesPort;
-import com.bcopstein.voos.application.port.out.ConsultaAeroportosPort;
-import com.bcopstein.voos.application.port.out.ConsultaAeroviasPort;
 import com.bcopstein.voos.application.port.out.ConsultaPilotosPort;
 import com.bcopstein.voos.application.port.out.PlanoDeVooPort;
+import com.bcopstein.voos.application.port.out.RedeAereaPort;
 import com.bcopstein.voos.domain.model.aeronave.Aeronave;
 import com.bcopstein.voos.domain.model.piloto.Piloto;
 import com.bcopstein.voos.domain.model.plano.PlanoDeVoo;
@@ -19,20 +18,25 @@ public class ReferenciasDoPlano {
     private final PlanoDeVooPort planos;
     private final ConsultaPilotosPort pilotos;
     private final ConsultaAeronavesPort aeronaves;
-    private final ConsultaAeroportosPort aeroportos;
-    private final ConsultaAeroviasPort aerovias;
+    private final RedeAereaPort redeAerea;
 
     public ReferenciasDoPlano(PlanoDeVooPort planos, ConsultaPilotosPort pilotos, ConsultaAeronavesPort aeronaves,
-                              ConsultaAeroportosPort aeroportos, ConsultaAeroviasPort aerovias) {
+                              RedeAereaPort redeAerea) {
         this.planos = planos;
         this.pilotos = pilotos;
         this.aeronaves = aeronaves;
-        this.aeroportos = aeroportos;
-        this.aerovias = aerovias;
+        this.redeAerea = redeAerea;
     }
 
     public PlanoDeVoo plano(Long id) {
         return planos.buscar(id).orElseThrow(() -> new RecursoNaoEncontradoException("Plano de voo " + id + " não encontrado."));
+    }
+
+    /** Plano existente e pertencente ao usuário (403 se for de outro usuário). */
+    public PlanoDeVoo planoDoUsuario(Long id, String usuario) {
+        PlanoDeVoo plano = plano(id);
+        plano.garantirCriador(usuario);
+        return plano;
     }
 
     public Piloto piloto(Long id) {
@@ -44,10 +48,10 @@ public class ReferenciasDoPlano {
     }
 
     public Aeroporto aeroporto(String codigo) {
-        return aeroportos.buscar(codigo).orElseThrow(() -> new RecursoNaoEncontradoException("Aeroporto " + codigo + " não encontrado."));
+        return redeAerea.buscarAeroporto(codigo).orElseThrow(() -> new RecursoNaoEncontradoException("Aeroporto " + codigo + " não encontrado."));
     }
 
     public Aerovia aerovia(String id) {
-        return aerovias.buscar(id).orElseThrow(() -> new RecursoNaoEncontradoException("Aerovia " + id + " não encontrada."));
+        return redeAerea.buscarAerovia(id).orElseThrow(() -> new RecursoNaoEncontradoException("Aerovia " + id + " não encontrada."));
     }
 }

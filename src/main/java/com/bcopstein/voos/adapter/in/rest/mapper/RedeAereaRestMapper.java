@@ -11,7 +11,7 @@ public final class RedeAereaRestMapper {
     private RedeAereaRestMapper() {}
 
     public static AeroportoResponse toResponse(Aeroporto a) {
-        return new AeroportoResponse(a.getCodigo(), a.getNome(), a.getVagas());
+        return new AeroportoResponse(a.getCodigo(), a.getNome(), a.getQuantidadeVagas());
     }
 
     public static AeroviaResponse toResponse(Aerovia a) {

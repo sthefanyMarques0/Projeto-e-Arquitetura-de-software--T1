@@ -132,8 +132,8 @@ public class ServicoValidacaoPlano {
             if (trecho.isPouso()) {
                 Aeroporto aeroporto = trecho.getAerovia().getDestino();
                 if (!aeroporto.possuiVaga(trecho.getVagaPretendida())) {
-                    resultado.adicionarErro(String.format("Trecho %d (%s): a vaga %d não existe em %s (vagas de 1 a %d).",
-                            i + 1, trecho.getAerovia().getId(), trecho.getVagaPretendida(), aeroporto.getCodigo(), aeroporto.getVagas()));
+                    resultado.adicionarErro(String.format("Trecho %d (%s): a vaga %d não existe em %s (vagas cadastradas: %s).",
+                            i + 1, trecho.getAerovia().getId(), trecho.getVagaPretendida(), aeroporto.getCodigo(), aeroporto.descreverVagas()));
                 } else {
                     List<Reserva> vagas = servicoReservas.reservasDeVaga(plano.getId(), trecho);
                     registrarConflitos(i, trecho, vagas, deOutrosPlanos, jaPretendidas, resultado);

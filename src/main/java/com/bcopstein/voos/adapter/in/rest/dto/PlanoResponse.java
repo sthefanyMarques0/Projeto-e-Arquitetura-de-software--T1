@@ -9,6 +9,7 @@ import java.util.List;
 public record PlanoResponse(
         Long id,
         String situacao,
+        String criador,
         Long pilotoId,
         String pilotoNome,
         String prefixoAeronave,
@@ -17,4 +18,5 @@ public record PlanoResponse(
         String destino,
         @JsonFormat(pattern = FormatoDataHora.PADRAO) LocalDateTime partidaPrevista,
         @JsonFormat(pattern = FormatoDataHora.PADRAO) LocalDateTime chegadaPrevistaDestino,
-        List<TrechoResponse> trechos) {}
+        List<TrechoResponse> trechos,
+        @JsonFormat(pattern = FormatoDataHora.PADRAO) LocalDateTime aprovadoEm) {}

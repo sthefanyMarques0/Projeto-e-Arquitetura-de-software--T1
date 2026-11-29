@@ -23,8 +23,8 @@ public class ValidarPlanoUseCase implements ValidarPlano {
 
     @Override
     @Transactional(readOnly = true)
-    public ResultadoValidacao validar(Long planoId) {
-        PlanoDeVoo plano = referencias.plano(planoId);
+    public ResultadoValidacao validar(String usuario, Long planoId) {
+        PlanoDeVoo plano = referencias.planoDoUsuario(planoId, usuario);
         plano.garantirEmEdicao("validado");
         return servicoValidacao.validar(plano, reservasVigentes.paraPlano(plano));
     }

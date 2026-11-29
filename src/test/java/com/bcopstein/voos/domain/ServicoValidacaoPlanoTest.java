@@ -156,7 +156,7 @@ class ServicoValidacaoPlanoTest {
     @Test
     void somentePlanoEmEdicaoPodeSerAlterado() {
         PlanoDeVoo p = poaFlnCwb(REF_08H, 29_000);
-        p.aprovar();
+        p.aprovar(REF_08H.minusDays(1));
         assertThrows(OperacaoNaoPermitidaException.class, () -> p.definirPercurso(List.of()));
         assertThrows(OperacaoNaoPermitidaException.class, p::abandonar);
     }
@@ -164,7 +164,7 @@ class ServicoValidacaoPlanoTest {
     @Test
     void cancelamentoSomenteAntesDaPartida() {
         PlanoDeVoo futuro = poaFlnCwb(REF_08H, 29_000);
-        futuro.aprovar();
+        futuro.aprovar(REF_08H.minusDays(1));
         assertThrows(OperacaoNaoPermitidaException.class, () -> futuro.cancelar(REF_08H));
         futuro.cancelar(REF_08H.minusMinutes(1));
         assertEquals("CANCELADO", futuro.getSituacao().name());

@@ -24,6 +24,10 @@
     {
       "key": "planoCId",
       "value": ""
+    },
+    {
+      "key": "usuario",
+      "value": "demo"
     }
   ],
   "item": [
@@ -280,7 +284,13 @@
           "name": "UC11 Validar plano 7 (válido)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/7/validacao",
               "host": [
@@ -318,7 +328,13 @@
           "name": "UC12 Aprovar plano 7 (200)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/7/aprovacao",
               "host": [
@@ -356,7 +372,13 @@
           "name": "UC16 Cancelar plano 7 (200, libera reservas)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/7/cancelamento",
               "host": [
@@ -398,6 +420,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -432,7 +459,13 @@
           "name": "UC11 Validar plano 6 (conflito com plano 1 em R1)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/6/validacao",
               "host": [
@@ -451,7 +484,13 @@
           "name": "UC12 Aprovar plano 6 (422, nenhuma reserva)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/6/aprovacao",
               "host": [
@@ -489,7 +528,13 @@
           "name": "UC16 Cancelar plano 5 já executado (409)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/5/cancelamento",
               "host": [
@@ -517,6 +562,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -560,6 +610,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -589,7 +644,13 @@
           "name": "UC11 Validar (percurso inconsistente)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/validacao",
               "host": [
@@ -612,6 +673,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -641,7 +707,13 @@
           "name": "UC11 Validar (horário incompatível)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/validacao",
               "host": [
@@ -664,6 +736,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -693,7 +770,13 @@
           "name": "UC11 Validar (restrição da aeronave)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/validacao",
               "host": [
@@ -716,6 +799,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -748,6 +836,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -777,7 +870,13 @@
           "name": "UC11 Validar (autonomia insuficiente)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/validacao",
               "host": [
@@ -800,6 +899,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -832,6 +936,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -861,7 +970,13 @@
           "name": "UC11 Validar (vaga indisponível)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/validacao",
               "host": [
@@ -884,6 +999,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -913,7 +1033,13 @@
           "name": "UC11 Validar (válido)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/validacao",
               "host": [
@@ -932,7 +1058,13 @@
           "name": "UC15 Abandonar plano em edição",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/abandono",
               "host": [
@@ -951,7 +1083,13 @@
           "name": "UC12 Aprovar plano abandonado (409)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{novoPlanoId}}/aprovacao",
               "host": [
@@ -1020,6 +1158,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1051,6 +1194,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1084,6 +1232,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1535,6 +1688,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1578,6 +1736,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1611,6 +1774,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1654,6 +1822,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1683,7 +1856,13 @@
           "name": "Validar A (válido)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{planoAId}}/validacao",
               "host": [
@@ -1702,7 +1881,13 @@
           "name": "Validar B (válido: A ainda não reservou nada)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{planoBId}}/validacao",
               "host": [
@@ -1721,7 +1906,13 @@
           "name": "Aprovar A (200)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{planoAId}}/aprovacao",
               "host": [
@@ -1740,7 +1931,13 @@
           "name": "Aprovar B (422: R7 a 31000 ocupada agora)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{planoBId}}/aprovacao",
               "host": [
@@ -1782,6 +1979,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1825,6 +2027,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -1854,7 +2061,13 @@
           "name": "Aprovar C (422)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Usuario",
+                "value": "{{usuario}}",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/planos/{{planoCId}}/aprovacao",
               "host": [

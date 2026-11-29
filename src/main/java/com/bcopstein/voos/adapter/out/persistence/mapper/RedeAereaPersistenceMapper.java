@@ -23,7 +23,7 @@ public final class RedeAereaPersistenceMapper {
     }
 
     public static AeroportoEntity toEntity(Aeroporto aeroporto) {
-        return new AeroportoEntity(aeroporto.getCodigo(), aeroporto.getNome(), aeroporto.getVagas());
+        return new AeroportoEntity(aeroporto.getCodigo(), aeroporto.getNome(), aeroporto.getQuantidadeVagas());
     }
 
     public static AeroviaEntity toEntity(Aerovia aerovia) {

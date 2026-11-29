@@ -39,9 +39,10 @@ public final class PlanoRestMapper {
                     Duration.between(t.getEntradaPrevista(), t.getChegadaPrevista()).getSeconds(),
                     t.getTipoPassagem().name(), t.getPermanenciaMinutos(), t.getVagaPretendida()));
         }
-        return new PlanoResponse(p.getId(), p.getSituacao().name(), p.getPiloto().getId(), p.getPiloto().getNome(),
+        return new PlanoResponse(p.getId(), p.getSituacao().name(), p.getCriador(), p.getPiloto().getId(), p.getPiloto().getNome(),
                 p.getAeronave().getPrefixo(), p.getAeronave().getCategoria().name(), p.getOrigem().getCodigo(),
-                p.getDestino().getCodigo(), p.getPartidaPrevista(), p.getChegadaFinal().orElse(null), trechos);
+                p.getDestino().getCodigo(), p.getPartidaPrevista(), p.getChegadaFinal().orElse(null), trechos,
+                p.getAprovadoEm().orElse(null));
     }
 
     public static ValidacaoResponse toResponse(Long planoId, ResultadoValidacao r) {

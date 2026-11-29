@@ -36,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Transactional
 class PlanosDeVooIntegracaoTest {
+    /** Usuário criador dos planos da carga inicial (migração V6). */
+    private static final String DEMO = "demo";
+
     @Autowired ConsultarAeroportos consultarAeroportos;
     @Autowired ConsultarAerovias consultarAerovias;
     @Autowired ConsultarAeronaves consultarAeronaves;
@@ -58,26 +61,26 @@ class PlanosDeVooIntegracaoTest {
 
     @Test
     void validacaoNaoReserva() {
-        assertTrue(validarPlano.validar(7L).isValido());
+        assertTrue(validarPlano.validar(DEMO, 7L).isValido());
         assertEquals(0, consultarPlanos.reservasDoPlano(7L).size());
         assertEquals(SituacaoPlano.EM_EDICAO, consultarPlanos.porId(7L).getSituacao());
     }
 
     @Test
     void aprovacaoReservaECancelamentoLibera() {
-        PlanoDeVoo aprovado = aprovarPlano.aprovar(7L);
+        PlanoDeVoo aprovado = aprovarPlano.aprovar(DEMO, 7L);
         assertEquals(SituacaoPlano.APROVADO, aprovado.getSituacao());
         // R7 16:00–16:25:25 (slot 16) + vaga 10 de CWB 16:25:25–16:55:25 (slot 16)
         assertEquals(2, consultarPlanos.reservasDoPlano(7L).size());
 
-        PlanoDeVoo cancelado = cancelarPlano.cancelar(7L);
+        PlanoDeVoo cancelado = cancelarPlano.cancelar(DEMO, 7L);
         assertEquals(SituacaoPlano.CANCELADO, cancelado.getSituacao());
         assertEquals(0, consultarPlanos.reservasDoPlano(7L).size());
     }
 
     @Test
     void aprovacaoComConflitoNaoDeixaReservas() {
-        PlanoInvalidoException erro = assertThrows(PlanoInvalidoException.class, () -> aprovarPlano.aprovar(6L));
+        PlanoInvalidoException erro = assertThrows(PlanoInvalidoException.class, () -> aprovarPlano.aprovar(DEMO, 6L));
         assertTrue(erro.getErros().stream().anyMatch(e -> e.contains("R1")), erro.getErros().toString());
         assertEquals(SituacaoPlano.EM_EDICAO, consultarPlanos.porId(6L).getSituacao());
         assertEquals(0, consultarPlanos.reservasDoPlano(6L).size());
@@ -85,23 +88,23 @@ class PlanosDeVooIntegracaoTest {
 
     @Test
     void vooJaExecutadoNaoPodeSerCancelado() {
-        assertThrows(OperacaoNaoPermitidaException.class, () -> cancelarPlano.cancelar(5L));
+        assertThrows(OperacaoNaoPermitidaException.class, () -> cancelarPlano.cancelar(DEMO, 5L));
         assertEquals(4, consultarPlanos.reservasDoPlano(5L).size());
     }
 
     @Test
     void criarDefinirPercursoEAprovar() {
         LocalDateTime partida = LocalDateTime.of(2027, 1, 15, 18, 0);
-        PlanoDeVoo plano = criarPlano.criar(new DadosPlanoCommand(103L, "PP-GLO", "POA", "GRU", partida));
+        PlanoDeVoo plano = criarPlano.criar(DEMO, new DadosPlanoCommand(103L, "PP-GLO", "POA", "GRU", partida));
         assertEquals(SituacaoPlano.EM_EDICAO, plano.getSituacao());
 
-        PlanoDeVoo comPercurso = definirPercurso.definir(plano.getId(),
+        PlanoDeVoo comPercurso = definirPercurso.definir(DEMO, plano.getId(),
                 List.of(new TrechoCommand("R2", 33_000, partida, TipoPassagem.POUSO, 45, 20)));
         // 865 km / 850 km/h = 3663,53 s -> 3664 s = 1h01min04s
         assertEquals(LocalDateTime.of(2027, 1, 15, 19, 1, 4), comPercurso.getChegadaFinal().orElseThrow());
 
-        assertEquals(SituacaoPlano.APROVADO, aprovarPlano.aprovar(plano.getId()).getSituacao());
-        assertThrows(OperacaoNaoPermitidaException.class, () -> definirPercurso.definir(plano.getId(), List.of()));
+        assertEquals(SituacaoPlano.APROVADO, aprovarPlano.aprovar(DEMO, plano.getId()).getSituacao());
+        assertThrows(OperacaoNaoPermitidaException.class, () -> definirPercurso.definir(DEMO, plano.getId(), List.of()));
     }
 
     /** Seção 8.3: validar não reserva; a aprovação considera a disponibilidade no momento em que ocorre. */
@@ -109,17 +112,17 @@ class PlanosDeVooIntegracaoTest {
     void aprovacaoConsideraDisponibilidadeNoMomento() {
         LocalDateTime p1 = LocalDateTime.of(2027, 1, 15, 18, 0);
         LocalDateTime p2 = LocalDateTime.of(2027, 1, 15, 18, 20);
-        PlanoDeVoo primeiro = criarPlano.criar(new DadosPlanoCommand(102L, "PP-GLO", "GRU", "CWB", p1));
-        definirPercurso.definir(primeiro.getId(), List.of(new TrechoCommand("R7", 31_000, p1, TipoPassagem.POUSO, 30, 12)));
-        PlanoDeVoo segundo = criarPlano.criar(new DadosPlanoCommand(103L, "PT-AZU", "GRU", "CWB", p2));
-        definirPercurso.definir(segundo.getId(), List.of(new TrechoCommand("R7", 31_000, p2, TipoPassagem.POUSO, 30, 13)));
+        PlanoDeVoo primeiro = criarPlano.criar(DEMO, new DadosPlanoCommand(102L, "PP-GLO", "GRU", "CWB", p1));
+        definirPercurso.definir(DEMO, primeiro.getId(), List.of(new TrechoCommand("R7", 31_000, p1, TipoPassagem.POUSO, 30, 12)));
+        PlanoDeVoo segundo = criarPlano.criar(DEMO, new DadosPlanoCommand(103L, "PT-AZU", "GRU", "CWB", p2));
+        definirPercurso.definir(DEMO, segundo.getId(), List.of(new TrechoCommand("R7", 31_000, p2, TipoPassagem.POUSO, 30, 13)));
 
         // os dois usam R7 a 31.000 pés no slot 18:00–19:00, mas nenhum reservou nada ainda
-        assertTrue(validarPlano.validar(primeiro.getId()).isValido());
-        assertTrue(validarPlano.validar(segundo.getId()).isValido());
+        assertTrue(validarPlano.validar(DEMO, primeiro.getId()).isValido());
+        assertTrue(validarPlano.validar(DEMO, segundo.getId()).isValido());
 
-        aprovarPlano.aprovar(primeiro.getId());
-        PlanoInvalidoException erro = assertThrows(PlanoInvalidoException.class, () -> aprovarPlano.aprovar(segundo.getId()));
+        aprovarPlano.aprovar(DEMO, primeiro.getId());
+        PlanoInvalidoException erro = assertThrows(PlanoInvalidoException.class, () -> aprovarPlano.aprovar(DEMO, segundo.getId()));
         assertTrue(erro.getErros().stream().anyMatch(e -> e.contains("R7 a 31000")), erro.getErros().toString());
         assertEquals(SituacaoPlano.EM_EDICAO, consultarPlanos.porId(segundo.getId()).getSituacao());
         assertEquals(0, consultarPlanos.reservasDoPlano(segundo.getId()).size());
@@ -129,12 +132,12 @@ class PlanosDeVooIntegracaoTest {
     @Test
     void aprovacaoMalsucedidaNaoDeixaReservasParciais() {
         LocalDateTime partida = LocalDateTime.of(2027, 1, 15, 8, 0);
-        PlanoDeVoo plano = criarPlano.criar(new DadosPlanoCommand(104L, "PT-AZU", "POA", "CWB", partida));
-        definirPercurso.definir(plano.getId(), List.of(
+        PlanoDeVoo plano = criarPlano.criar(DEMO, new DadosPlanoCommand(104L, "PT-AZU", "POA", "CWB", partida));
+        definirPercurso.definir(DEMO, plano.getId(), List.of(
                 new TrechoCommand("R1", 31_000, partida, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R4", 29_000, LocalDateTime.of(2027, 1, 15, 8, 25, 38), TipoPassagem.POUSO, 30, 2)));
 
-        assertThrows(PlanoInvalidoException.class, () -> aprovarPlano.aprovar(plano.getId()));
+        assertThrows(PlanoInvalidoException.class, () -> aprovarPlano.aprovar(DEMO, plano.getId()));
         assertEquals(0, consultarPlanos.reservasDoPlano(plano.getId()).size());
         // a altitude do 1º trecho, que estava livre, continua livre
         assertTrue(consultarDisponibilidade.altitudesDisponiveis("R1", partida, partida.plusHours(1), null).contains(31_000));

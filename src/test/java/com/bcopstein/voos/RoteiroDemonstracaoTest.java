@@ -33,6 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Transactional
 class RoteiroDemonstracaoTest {
+    /** Usuário criador dos planos da carga inicial (migração V6). */
+    private static final String DEMO = "demo";
+
     private static final LocalDateTime ONZE = LocalDateTime.of(2027, 1, 15, 11, 0);
     private static final LocalDateTime OITO = LocalDateTime.of(2027, 1, 15, 8, 0);
 
@@ -63,47 +66,47 @@ class RoteiroDemonstracaoTest {
 
     @Test
     void cicloCompletoComTodasAsFalhasDeValidacao() {
-        Long id = criarPlano.criar(new DadosPlanoCommand(103L, "PT-AZU", "POA", "CWB", ONZE)).getId();
+        Long id = criarPlano.criar(DEMO, new DadosPlanoCommand(103L, "PT-AZU", "POA", "CWB", ONZE)).getId();
 
-        definirPercurso.definir(id, List.of(
+        definirPercurso.definir(DEMO, id, List.of(
                 new TrechoCommand("R1", 30_000, ONZE, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R6", 30_000, LocalDateTime.of(2027, 1, 15, 11, 25, 38), TipoPassagem.POUSO, 30, 5)));
-        assertTrue(contem(validarPlano.validar(id), "descontínuo"), "percurso inconsistente");
+        assertTrue(contem(validarPlano.validar(DEMO, id), "descontínuo"), "percurso inconsistente");
 
-        definirPercurso.definir(id, List.of(
+        definirPercurso.definir(DEMO, id, List.of(
                 new TrechoCommand("R1", 30_000, ONZE, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R4", 30_000, LocalDateTime.of(2027, 1, 15, 11, 20), TipoPassagem.POUSO, 30, 5)));
-        assertTrue(contem(validarPlano.validar(id), "incompatível com a duração calculada"), "horário incompatível");
+        assertTrue(contem(validarPlano.validar(DEMO, id), "incompatível com a duração calculada"), "horário incompatível");
 
-        definirPercurso.definir(id, List.of(
+        definirPercurso.definir(DEMO, id, List.of(
                 new TrechoCommand("R1", 27_000, ONZE, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R4", 27_000, LocalDateTime.of(2027, 1, 15, 11, 25, 38), TipoPassagem.POUSO, 30, 5)));
-        assertTrue(contem(validarPlano.validar(id), "passageiros"), "restrição da aeronave");
+        assertTrue(contem(validarPlano.validar(DEMO, id), "passageiros"), "restrição da aeronave");
 
-        editarPlano.editar(id, new DadosPlanoCommand(103L, "PT-ECO", "POA", "CWB", ONZE));
-        definirPercurso.definir(id, List.of(
+        editarPlano.editar(DEMO, id, new DadosPlanoCommand(103L, "PT-ECO", "POA", "CWB", ONZE));
+        definirPercurso.definir(DEMO, id, List.of(
                 new TrechoCommand("R1", 25_000, ONZE, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R4", 25_000, LocalDateTime.of(2027, 1, 15, 12, 17, 48), TipoPassagem.POUSO, 30, 5)));
-        ResultadoValidacao autonomia = validarPlano.validar(id);
+        ResultadoValidacao autonomia = validarPlano.validar(DEMO, id);
         assertTrue(contem(autonomia, "autonomia"), autonomia.getErros().toString());
         assertEquals(1, autonomia.getErros().size(), "só a autonomia deve falhar: " + autonomia.getErros());
 
-        editarPlano.editar(id, new DadosPlanoCommand(103L, "PT-AZU", "POA", "CWB", OITO));
-        definirPercurso.definir(id, List.of(
+        editarPlano.editar(DEMO, id, new DadosPlanoCommand(103L, "PT-AZU", "POA", "CWB", OITO));
+        definirPercurso.definir(DEMO, id, List.of(
                 new TrechoCommand("R1", 30_000, OITO, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R4", 30_000, LocalDateTime.of(2027, 1, 15, 8, 25, 38), TipoPassagem.POUSO, 30, 1)));
-        ResultadoValidacao vaga = validarPlano.validar(id);
+        ResultadoValidacao vaga = validarPlano.validar(DEMO, id);
         assertTrue(contem(vaga, "vaga 1 de CWB indisponível"), vaga.getErros().toString());
         assertEquals(1, vaga.getErros().size(), "só a vaga deve falhar: " + vaga.getErros());
 
-        definirPercurso.definir(id, List.of(
+        definirPercurso.definir(DEMO, id, List.of(
                 new TrechoCommand("R1", 30_000, OITO, TipoPassagem.SOBREVOO, null, null),
                 new TrechoCommand("R4", 30_000, LocalDateTime.of(2027, 1, 15, 8, 25, 38), TipoPassagem.POUSO, 30, 7)));
-        ResultadoValidacao valido = validarPlano.validar(id);
+        ResultadoValidacao valido = validarPlano.validar(DEMO, id);
         assertTrue(valido.isValido(), valido.getErros().toString());
 
-        abandonarPlano.abandonar(id);
-        assertThrows(OperacaoNaoPermitidaException.class, () -> aprovarPlano.aprovar(id));
+        abandonarPlano.abandonar(DEMO, id);
+        assertThrows(OperacaoNaoPermitidaException.class, () -> aprovarPlano.aprovar(DEMO, id));
         assertTrue(consultarPlanos.porSituacao(SituacaoPlano.ABANDONADO).stream().anyMatch(p -> p.getId().equals(id)));
     }
 }

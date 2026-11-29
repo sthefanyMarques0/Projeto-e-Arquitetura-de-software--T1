@@ -19,8 +19,8 @@ public class EditarPlanoUseCase implements EditarPlano {
 
     @Override
     @Transactional
-    public PlanoDeVoo editar(Long planoId, DadosPlanoCommand dados) {
-        PlanoDeVoo plano = referencias.plano(planoId);
+    public PlanoDeVoo editar(String usuario, Long planoId, DadosPlanoCommand dados) {
+        PlanoDeVoo plano = referencias.planoDoUsuario(planoId, usuario);
         plano.garantirEmEdicao("alterado");
         plano.alterarDados(
                 referencias.piloto(dados.pilotoId()),

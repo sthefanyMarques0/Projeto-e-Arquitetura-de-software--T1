@@ -19,8 +19,8 @@ public class AbandonarPlanoUseCase implements AbandonarPlano {
 
     @Override
     @Transactional
-    public PlanoDeVoo abandonar(Long planoId) {
-        PlanoDeVoo plano = referencias.plano(planoId);
+    public PlanoDeVoo abandonar(String usuario, Long planoId) {
+        PlanoDeVoo plano = referencias.planoDoUsuario(planoId, usuario);
         plano.abandonar();
         return planos.salvar(plano);
     }

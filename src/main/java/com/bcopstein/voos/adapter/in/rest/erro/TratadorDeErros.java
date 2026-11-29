@@ -2,7 +2,10 @@ package com.bcopstein.voos.adapter.in.rest.erro;
 
 import com.bcopstein.voos.application.exception.ConflitoDeReservaException;
 import com.bcopstein.voos.application.exception.PlanoInvalidoException;
+import com.bcopstein.voos.adapter.in.rest.seguranca.UsuarioNaoIdentificadoException;
 import com.bcopstein.voos.application.exception.RecursoNaoEncontradoException;
+import com.bcopstein.voos.application.exception.RedeAereaIndisponivelException;
+import com.bcopstein.voos.domain.exception.AcessoNegadoException;
 import com.bcopstein.voos.domain.exception.DadosInvalidosException;
 import com.bcopstein.voos.domain.exception.OperacaoNaoPermitidaException;
 import java.util.List;
@@ -17,8 +20,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 /**
  * Traduz as exceções das camadas internas em respostas HTTP:
- * 400 dados malformados, 404 recurso inexistente, 409 operação não permitida na situação
- * atual ou conflito de reserva, 422 plano que não passou na validação.
+ * 400 dados malformados, 401 usuário não identificado, 403 plano de outro usuário, 404 recurso inexistente,
+ * 409 operação não permitida na situação atual ou conflito de reserva, 422 plano que não passou na validação,
+ * 503 dados da rede aérea indisponíveis (falha de comunicação com o cadastro).
  */
 @RestControllerAdvice
 public class TratadorDeErros {
@@ -26,6 +30,21 @@ public class TratadorDeErros {
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<ErroResponse> naoEncontrado(RecursoNaoEncontradoException e) {
         return resposta(HttpStatus.NOT_FOUND, e.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(UsuarioNaoIdentificadoException.class)
+    public ResponseEntity<ErroResponse> naoIdentificado(UsuarioNaoIdentificadoException e) {
+        return resposta(HttpStatus.UNAUTHORIZED, e.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(AcessoNegadoException.class)
+    public ResponseEntity<ErroResponse> acessoNegado(AcessoNegadoException e) {
+        return resposta(HttpStatus.FORBIDDEN, e.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(RedeAereaIndisponivelException.class)
+    public ResponseEntity<ErroResponse> redeIndisponivel(RedeAereaIndisponivelException e) {
+        return resposta(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), List.of());
     }
 
     @ExceptionHandler(DadosInvalidosException.class)

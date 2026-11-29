@@ -19,8 +19,9 @@ public class CriarPlanoUseCase implements CriarPlano {
 
     @Override
     @Transactional
-    public PlanoDeVoo criar(DadosPlanoCommand dados) {
+    public PlanoDeVoo criar(String usuario, DadosPlanoCommand dados) {
         PlanoDeVoo plano = PlanoDeVoo.criar(
+                usuario,
                 referencias.piloto(dados.pilotoId()),
                 referencias.aeronave(dados.prefixoAeronave()),
                 referencias.aeroporto(dados.origem()),

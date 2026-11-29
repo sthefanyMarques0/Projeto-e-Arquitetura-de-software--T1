@@ -22,8 +22,8 @@ public class DefinirPercursoUseCase implements DefinirPercurso {
 
     @Override
     @Transactional
-    public PlanoDeVoo definir(Long planoId, List<TrechoCommand> comandos) {
-        PlanoDeVoo plano = referencias.plano(planoId);
+    public PlanoDeVoo definir(String usuario, Long planoId, List<TrechoCommand> comandos) {
+        PlanoDeVoo plano = referencias.planoDoUsuario(planoId, usuario);
         plano.garantirEmEdicao("alterado");
         List<Trecho> trechos = comandos.stream()
                 .map(c -> Trecho.criar(referencias.aerovia(c.aeroviaId()), c.altitude(), c.entradaPrevista(),

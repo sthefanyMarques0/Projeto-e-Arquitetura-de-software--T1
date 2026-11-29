@@ -61,8 +61,7 @@ public class ServicoDisponibilidade {
                 .filter(r -> slots.contains(r.getSlot()))
                 .toList();
         List<Integer> livres = new ArrayList<>();
-        for (int vaga = 1; vaga <= aeroporto.getVagas(); vaga++) {
-            final int numero = vaga;
+        for (int numero : aeroporto.getVagas()) {
             if (doAeroporto.stream().noneMatch(r -> r.getVaga() == numero)) {
                 livres.add(numero);
             }
